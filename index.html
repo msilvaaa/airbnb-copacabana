@@ -421,7 +421,14 @@ body.dark .controls .ctrl:nth-child(2) select,body.dark .controls .ctrl:nth-chil
 #air-summary #market-top-off{color:#ffe1ae}
 
 }
-@media print{#air-summary{display:none}}
+@media print{
+.topbar{margin:0 0 16px!important;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.topbar .actions:has(#air-summary){display:block!important;flex-shrink:0}
+.topbar .actions button{display:none!important}
+#air-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;font-size:10pt;color:#162b50;background:white;border:1px solid #bdcce2;border-radius:10px;padding:8px}
+#air-summary strong{display:block;font-size:16pt;color:#047857}
+#air-summary #market-top-off{color:#99400a}
+}
 </style></head>
 <body>
 <style>.waiting .app>:not(.topbar),.waiting .topbar>:not(#syncStatus){visibility:hidden}
