@@ -285,16 +285,17 @@ body.dark{--bg:#0b1220;--card:#111827;--ink:#f3f4f6;--muted:#9ca3af;--line:#2430
   .controls .month-filter-ctrl{grid-column:1;grid-row:2}
   .controls .ctrl:has(#monthStartSelect){grid-column:2;grid-row:1}
   .controls .ctrl:has(#monthEndSelect){grid-column:3;grid-row:1}
-  .controls .ctrl:has(#viewSelect){grid-column:4;grid-row:1}
-  .controls .compare-row{grid-column:2 / -1;grid-row:2;align-items:flex-start;padding-top:18px;margin-top:0}
+  .controls .ctrl:has(#viewSelect){grid-column:4;grid-row:2}
+  .controls .compare-row{grid-column:4;grid-row:1;align-items:flex-end;align-self:end;padding-top:0;margin-top:0}
   .controls .compare-btn{height:42px;min-height:42px;padding:10px 18px;line-height:20px}
 }
 @media(max-width:1100px){
   .controls{grid-template-columns:repeat(2,minmax(0,1fr))}
   .controls .month-filter-ctrl{grid-column:1;grid-row:2}
-  .controls .compare-row{grid-column:2;grid-row:2;align-items:flex-start;padding-top:18px;margin-top:0}
+  .controls .compare-row{grid-column:2;grid-row:3;align-self:end;padding-top:0;margin-top:0}
   .controls .compare-btn{height:42px;min-height:42px;padding:10px 14px;line-height:20px}
 }
+@media(min-width:651px) and (max-width:1100px){.controls .ctrl:has(#viewSelect){grid-column:2;grid-row:2}}
 @media(max-width:650px){
   .controls{grid-template-columns:1fr}
   .controls .month-filter-ctrl{grid-column:1;grid-row:auto}
@@ -442,7 +443,7 @@ body.dark .controls .ctrl:nth-child(2) select,body.dark .controls .ctrl:nth-chil
 <div class="app">
 <div class="topbar"><div id="syncStatus" role="status">Carregando dados do dashboard…</div><div class="brand"><div class="brand-title"><div class="title">Airbnb - Copacabana Rio de Janeiro</div><div class="rating-line"><span class="rating" id="mainRating">★ —</span><span class="rating-reviews" id="ratingReviewCount">de — avaliações</span></div><div class="rating-goals"><span id="ratingGoalNext">Faltam — avaliações para alcançar o próximo nível.</span><span id="ratingGoalFive">Faltam — avaliações para alcançar a nota 5,00.</span></div><div class="subtitle"></div></div></div><div class="actions"><div id="air-summary"><div><b>Disponíveis</b><strong id="market-top-pct">—</strong><span id="market-top-count">—</span></div><div><b>Indisponíveis</b><strong id="market-top-off">—</strong><span id="market-top-offcount">—</span></div></div><button class="action primary" id="editBtn">✎ Editar dados</button><button class="action" id="printBtn">⎙ Imprimir</button><button class="action" id="themeBtn">☾</button></div></div>
 <div class="nav"><button class="tab active" data-tab="overview">Visão geral</button><button class="tab" data-tab="balance">Balanço</button><button class="tab" data-tab="costs">Custos</button><button class="tab" data-tab="finance">Financiamento</button><button class="tab" data-tab="market">Ocupação</button><button class="tab" data-tab="data">Dados</button></div>
-<div class="controls"><div class="ctrl"><label>Ano</label><select id="yearSelect" autocomplete="off"></select></div><div class="ctrl month-filter-ctrl"><label>Mês</label><select id="monthSelect" autocomplete="off"><option value="all">Todos os meses</option></select></div><div class="ctrl"><label>Mês inicial</label><select id="monthStartSelect" autocomplete="off"></select></div><div class="ctrl"><label>Mês final</label><select id="monthEndSelect" autocomplete="off"></select></div><div class="ctrl"><label>Visão</label><select id="viewSelect" autocomplete="off"><option value="annual">Anual</option><option value="monthly">Mensal</option></select></div><div class="compare-row"><button id="compareBtn" class="compare-btn" type="button">⇄ Comparar</button></div></div><div class="period-note">O período selecionado é aplicado às abas financeiras. Na visão <strong>Mensal</strong>, você vê os meses do intervalo; na visão <strong>Anual</strong>, compara os anos usando somente esse mesmo período.</div>
+<div class="controls"><div class="ctrl"><label>Ano</label><select id="yearSelect" autocomplete="off"></select></div><div class="ctrl month-filter-ctrl"><label>Mês</label><select id="monthSelect" autocomplete="off"><option value="all">Todos os meses</option></select></div><div class="ctrl"><label>Mês inicial</label><select id="monthStartSelect" autocomplete="off"></select></div><div class="ctrl"><label>Mês final</label><select id="monthEndSelect" autocomplete="off"></select></div><div class="compare-row"><button id="compareBtn" class="compare-btn" type="button">⇄ Comparar</button></div><div class="ctrl"><label>Visão</label><select id="viewSelect" autocomplete="off"><option value="annual">Anual</option><option value="monthly">Mensal</option></select></div></div><div class="period-note">O período selecionado é aplicado às abas financeiras. Na visão <strong>Mensal</strong>, você vê os meses do intervalo; na visão <strong>Anual</strong>, compara os anos usando somente esse mesmo período.</div>
 <section id="tab-market" class="hidden">
 <style>
 #tab-market .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px;margin:16px 0}
