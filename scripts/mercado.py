@@ -2,7 +2,7 @@ import csv,gzip,io,json,html,re,subprocess,datetime,os
 from pathlib import Path
 from collections import Counter
 from zoneinfo import ZoneInfo
-today=datetime.datetime.now(ZoneInfo('America/Sao_Paulo')).date().isoformat()
+rio=ZoneInfo('America/Sao_Paulo')
 path=Path('mercado.json')
 db=json.loads(path.read_text()) if path.exists() else {}
 def get(url):
@@ -43,7 +43,9 @@ errors=[]
 for name,run in [('air',air),('hotel',hotels)]:
     try:
         run()
-        db[name]['checked']=today
+        checked=datetime.datetime.now(rio)
+        db[name]['checked']=checked.date().isoformat()
+        db[name]['checkedTime']=checked.strftime('%H:%M')
     except Exception as err:errors.append(str(err))
 path.write_text(json.dumps(db,ensure_ascii=False,indent=1)+'\n')
 if errors:raise SystemExit(str(errors))

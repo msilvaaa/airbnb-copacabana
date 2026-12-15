@@ -439,6 +439,12 @@ body.dark .controls .ctrl:nth-child(2) select,body.dark .controls .ctrl:nth-chil
 <section id="tab-market" class="hidden">
 <style>
 #tab-market .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px;margin:16px 0}
+#tab-market .pair>.card{display:flex;flex-direction:column;min-width:0}
+#tab-market .pair .card-sub{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);line-height:1.6;font-size:12px;white-space:normal}
+@supports(grid-template-rows:subgrid){
+#tab-market .pair>.card{display:grid;grid-template-rows:subgrid;grid-row:span 2;row-gap:12px}
+#tab-market .pair .card-sub{margin-top:0}
+}
 #tab-market .big{font-size:34px;font-weight:800;margin:12px 0;font-variant-numeric:tabular-nums}
 #tab-market p{font-size:14px;line-height:1.55}
 #tab-market a{color:inherit;text-decoration:underline}
@@ -458,14 +464,14 @@ body.dark #tab-market .closed{color:#fdba74}
 <p id="market-state">Consultando dados…</p>
 <div id="market-body" hidden>
 <div class="pair">
-<div class="card"><div class="card-title">Airbnb · Copacabana</div>
+<div class="card"><div><div class="card-title">Airbnb · Copacabana</div>
 <p id="market-date"></p><div class="split"><div><b>Disponíveis</b><div class="big free" id="market-pct"></div><span id="market-count"></span></div><div><b>Indisponíveis</b><div class="big closed" id="market-off"></div><span id="market-offcount"></span></div></div>
 <p><strong id="market-snapshot"></strong> A disponibilidade pode ter mudado. Indisponíveis incluem reservas e bloqueios dos anfitriões.</p>
-<div class="card-sub"><a href="https://insideairbnb.com/get-the-data/" target="_blank" rel="noopener">Inside Airbnb</a> · <span id="market-air"></span></div></div>
-<div class="card"><div class="card-title">Hotéis · Leme e Copacabana</div>
+</div><div class="card-sub"><a href="https://insideairbnb.com/get-the-data/" target="_blank" rel="noopener">Inside Airbnb</a> · <span id="market-air"></span></div></div>
+<div class="card"><div><div class="card-title">Hotéis · Leme e Copacabana</div>
 <p>Pesquisa conjunta dos dois bairros para o período indicado</p><div class="big" id="market-hotel"></div>
 <p id="market-title"></p><p>Esse percentual vale apenas para o período pesquisado.</p>
-<div class="card-sub"><a id="market-link" target="_blank" rel="noopener">HotéisRIO</a> · <span id="market-source"></span></div></div>
+</div><div class="card-sub"><a id="market-link" target="_blank" rel="noopener">HotéisRIO</a> · <span id="market-source"></span></div></div>
 </div>
 <div class="card"><div class="card-title">Disponibilidade no Airbnb · 30 dias</div><p><strong id="market-range"></strong></p><div id="market-days"></div></div>
 </div>
@@ -2068,8 +2074,9 @@ startDashboard();
  el('hotel').textContent=hotel.pct+'%';
  el('title').textContent=hotel.title;
  if(hotel.url.startsWith('https://sindhoteisrj.com.br/noticias/'))el('link').href=hotel.url;
- el('source').textContent='Publicação em '+fmt(hotel.date)+' · Consulta em '+fmt(hotel.checked);
- el('air').textContent='Base de '+fmt(air.date)+' · Consulta em '+fmt(air.checked);
+ const consulted=x=>fmt(x.checked)+(x.checkedTime?' às '+x.checkedTime+' (Rio)':'');
+ el('source').textContent='Publicação em '+fmt(hotel.date)+' · Consulta em '+consulted(hotel);
+ el('air').textContent='Base de '+fmt(air.date)+' · Consulta em '+consulted(air);
  const keys=Array.from({length:30},(_,i)=>new Date(Date.parse(start)+i*86400000).toISOString().slice(0,10));
  el('range').textContent=fmt(start)+' a '+fmt(keys[29]);
  el('snapshot').textContent='Dados de '+fmt(air.date)+'.';
