@@ -449,14 +449,14 @@ body.dark .controls .ctrl:nth-child(2) select,body.dark .controls .ctrl:nth-chil
 <div class="pair">
 <div class="card"><div class="card-title">Airbnb · Copacabana</div>
 <p id="market-date"></p><div class="big" id="market-pct"></div><div id="market-count"></div>
-<p>Inclui reservas e bloqueios dos anfitriões. A disponibilidade pode ter mudado desde a coleta.</p>
+<p>Percentual de anúncios com a data livre na coleta do Inside Airbnb. A disponibilidade pode ter mudado desde a coleta.</p>
 <div class="card-sub"><a href="https://insideairbnb.com/get-the-data/" target="_blank" rel="noopener">Inside Airbnb</a> · <span id="market-air"></span></div></div>
 <div class="card"><div class="card-title">Hotéis · Leme e Copacabana</div>
 <p>Ocupação divulgada para o período da pesquisa</p><div class="big" id="market-hotel"></div>
 <p id="market-title"></p><p>Esse percentual vale apenas para o período pesquisado.</p>
 <div class="card-sub"><a id="market-link" target="_blank" rel="noopener">HotéisRIO</a> · <span id="market-source"></span></div></div>
 </div>
-<div class="card"><div class="card-title">Indisponibilidade no Airbnb</div><p>Selecione uma data para consultar a amostra do dia.</p><div id="market-nav"><button type="button" id="market-prev" aria-label="Mês anterior">‹</button><strong id="market-month" aria-live="polite"></strong><button type="button" id="market-next" aria-label="Próximo mês">›</button></div><div id="market-days"></div></div>
+<div class="card"><div class="card-title">Disponibilidade no Airbnb</div><p>Selecione uma data para consultar a amostra do dia.</p><div id="market-nav"><button type="button" id="market-prev" aria-label="Mês anterior">‹</button><strong id="market-month" aria-live="polite"></strong><button type="button" id="market-next" aria-label="Próximo mês">›</button></div><div id="market-days"></div></div>
 </div>
 </section>
 <section id="tab-overview"><div class="kpis" id="kpis"></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title" id="mainTitle">Evolução anual</div><div class="card-sub">Receita, custos e balanço operacional</div></div><span class="badge period-badge" id="coverageBadge">—</span></div><div class="legend" id="mainLegend"></div><div class="chart" id="mainChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Receita por ano</div><div class="card-sub">Histórico disponível na base</div></div><span class="badge period-badge">—</span></div><div class="chart smallchart" id="annualRevenueChart"></div></div></div><div class="grid3"><div class="card"><div class="card-head"><div><div class="card-title">Composição dos custos fixos</div><div class="card-sub">Categorias registradas no período</div></div><span class="badge period-badge">—</span></div><div class="chart smallchart" id="fixedMixChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Manutenção</div><div class="card-sub">Evolução do gasto registrado</div></div><span class="badge period-badge">—</span></div><div class="chart smallchart" id="maintenanceChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Destaques</div><div class="card-sub">Principais movimentos</div></div></div><div class="insights" id="insights"></div></div></div><div class="card"><div class="card-head"><div><div class="card-title">Leitura executiva</div><div class="card-sub" id="executiveText">—</div></div></div></div></section>
@@ -2074,14 +2074,15 @@ startDashboard();
  const selected=[days.dataset.selected,start].find(k=>dates.includes(k))||dates[0];
  for(const key of dates){
  const [closed,n]=air.days[key];
- const rate=n?100*closed/n:0, label=n?rate.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'—';
+ const available=n-closed;
+ const rate=n?100*available/n:0, label=n?rate.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'—';
  const b=document.createElement('button');
  b.innerHTML=(key!==start?fmt(key).slice(0,5):'Hoje')+'<strong>'+label+'</strong><i style="width:'+rate+'%"></i>';
  b.onclick=()=>{
  days.dataset.selected=key;for(const item of days.children)item.setAttribute('aria-pressed',String(item===b));
- el('date').textContent='Anúncios indisponíveis em '+fmt(key);
+ el('date').textContent='Anúncios disponíveis em '+fmt(key);
  el('pct').textContent=label;
- el('count').textContent=n?closed.toLocaleString('pt-BR')+' de '+n.toLocaleString('pt-BR')+' anúncios':'Sem dados para esta data';
+ el('count').textContent=n?available.toLocaleString('pt-BR')+' de '+n.toLocaleString('pt-BR')+' anúncios':'Sem dados para esta data';
  };
  days.append(b);if(key===selected)b.click();
  }
