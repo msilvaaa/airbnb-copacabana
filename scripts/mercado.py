@@ -1,0 +1,49 @@
+import csv,gzip,io,json,html,re,subprocess,datetime,os
+from pathlib import Path
+from collections import Counter
+from zoneinfo import ZoneInfo
+today=datetime.datetime.now(ZoneInfo('America/Sao_Paulo')).date().isoformat()
+path=Path('mercado.json')
+db=json.loads(path.read_text()) if path.exists() else {}
+def get(url):
+    return subprocess.check_output(['curl','-fsSL','--retry','1','--max-time','100',url])
+def air():
+    page=get('https://insideairbnb.com/get-the-data/').decode()
+    date=max(re.findall(r'data.insideairbnb.com/brazil/rj/rio-de-janeiro/(\d{4}-\d\d-\d\d)/data/calendar.csv.gz',page))
+    if db.get('air',{}).get('date','')>=date:return
+    base='https://data.insideairbnb.com/brazil/rj/rio-de-janeiro/'+date+'/'
+    def read(part):
+        return Path(part.split('/')[-1]).read_bytes() if os.getenv('LOCAL_SAMPLE') else get(base+part)
+    ids={r['id'].encode() for r in csv.DictReader(io.StringIO(read('visualisations/listings.csv').decode('utf-8-sig'))) if r['neighbourhood']=='Copacabana'}
+    total,closed=Counter(),Counter()
+    with gzip.GzipFile(fileobj=io.BytesIO(read('data/calendar.csv.gz'))) as f:
+        assert next(f).startswith(b'listing_id,date,available,')
+        for line in f:
+            key,d,a,*_=line.split(b',',3)
+            if key in ids and a in (b'f',b't'):
+                total[d]+=1
+                closed[d]+=a==b'f'
+    days={d.decode():[closed[d],n] for d,n in sorted(total.items()) if n>100}
+    if len(days)<30:raise ValueError('Calendário incompleto')
+    db['air']=dict(date=date,days=days)
+def hotels():
+    root='https://sindhoteisrj.com.br/'
+    page=get(root+'?s=ocupacao').decode()
+    urls=list(dict.fromkeys(re.findall(r'href="(https://sindhoteisrj\.com\.br/noticias/[a-z0-9-]+/?)"',page)))
+    if not urls:raise ValueError('Busca indisponível')
+    for url in urls[:8]:
+        raw=get(url).decode()
+        dt=re.search(r'published_time" content="([0-9-]{10})',raw)
+        if not dt or dt[1]<=db.get('hotel',{}).get('date',''):continue
+        body=html.unescape(re.sub('<[^>]*>',' ',raw))
+        m=re.search(r'(Leme\s*[/–-]\s*Copacabana|Copacabana\s*[/–-]\s*Leme)[\s:(–-]*(\d{1,3}(?:[.,]\d+)?)\s*%',body,re.I)
+        if m and float(m[2].replace(',','.'))<=100:
+            db['hotel']=dict(date=dt[1],url=url,pct=m[2],title=html.unescape(re.search('<title>(.*?)</title>',raw,re.S)[1]).split(' - HotéisRIO')[0])
+errors=[]
+for name,run in [('air',air),('hotel',hotels)]:
+    try:
+        run()
+        db[name]['checked']=today
+    except Exception as err:errors.append(str(err))
+path.write_text(json.dumps(db,ensure_ascii=False,indent=1)+'\n')
+if errors:raise SystemExit(str(errors))

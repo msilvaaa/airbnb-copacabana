@@ -424,8 +424,36 @@ body.dark .controls .ctrl:nth-child(2) select,body.dark .controls .ctrl:nth-chil
 <script>document.body.classList.add('waiting')</script>
 <div class="app">
 <div class="topbar"><div id="syncStatus" role="status">Carregando dados do dashboard…</div><div class="brand"><div class="brand-title"><div class="title">Airbnb - Copacabana Rio de Janeiro</div><div class="rating-line"><span class="rating" id="mainRating">★ —</span><span class="rating-reviews" id="ratingReviewCount">de — avaliações</span></div><div class="rating-goals"><span id="ratingGoalNext">Faltam — avaliações para alcançar o próximo nível.</span><span id="ratingGoalFive">Faltam — avaliações para alcançar a nota 5,00.</span></div><div class="subtitle"></div></div></div><div class="actions"><button class="action primary" id="editBtn">✎ Editar dados</button><button class="action" id="printBtn">⎙ Imprimir</button><button class="action" id="themeBtn">☾</button></div></div>
-<div class="controls"><div class="ctrl"><label>Ano</label><select id="yearSelect" autocomplete="off"></select></div><div class="ctrl month-filter-ctrl"><label>Mês</label><select id="monthSelect" autocomplete="off"><option value="all">Todos os meses</option></select></div><div class="ctrl"><label>Mês inicial</label><select id="monthStartSelect" autocomplete="off"></select></div><div class="ctrl"><label>Mês final</label><select id="monthEndSelect" autocomplete="off"></select></div><div class="ctrl"><label>Visão</label><select id="viewSelect" autocomplete="off"><option value="annual">Anual</option><option value="monthly">Mensal</option></select></div><div class="compare-row"><button id="compareBtn" class="compare-btn" type="button">⇄ Comparar</button></div></div><div class="period-note">O período selecionado é aplicado a todas as abas. Na visão <strong>Mensal</strong>, você vê os meses do intervalo; na visão <strong>Anual</strong>, compara os anos usando somente esse mesmo período.</div>
-<div class="nav"><button class="tab active" data-tab="overview">Visão geral</button><button class="tab" data-tab="balance">Balanço</button><button class="tab" data-tab="costs">Custos</button><button class="tab" data-tab="finance">Financiamento</button><button class="tab" data-tab="data">Dados</button></div>
+<div class="controls"><div class="ctrl"><label>Ano</label><select id="yearSelect" autocomplete="off"></select></div><div class="ctrl month-filter-ctrl"><label>Mês</label><select id="monthSelect" autocomplete="off"><option value="all">Todos os meses</option></select></div><div class="ctrl"><label>Mês inicial</label><select id="monthStartSelect" autocomplete="off"></select></div><div class="ctrl"><label>Mês final</label><select id="monthEndSelect" autocomplete="off"></select></div><div class="ctrl"><label>Visão</label><select id="viewSelect" autocomplete="off"><option value="annual">Anual</option><option value="monthly">Mensal</option></select></div><div class="compare-row"><button id="compareBtn" class="compare-btn" type="button">⇄ Comparar</button></div></div><div class="period-note">O período selecionado é aplicado às abas financeiras. Na visão <strong>Mensal</strong>, você vê os meses do intervalo; na visão <strong>Anual</strong>, compara os anos usando somente esse mesmo período.</div>
+<div class="nav"><button class="tab active" data-tab="overview">Visão geral</button><button class="tab" data-tab="balance">Balanço</button><button class="tab" data-tab="costs">Custos</button><button class="tab" data-tab="finance">Financiamento</button><button class="tab" data-tab="data">Dados</button><button class="tab" data-tab="market">Mercado</button></div>
+<section id="tab-market" class="hidden">
+<style>
+#tab-market .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:16px;margin:16px 0}
+#tab-market .big{font-size:34px;font-weight:800;margin:12px 0;font-variant-numeric:tabular-nums}
+#tab-market p{font-size:14px;line-height:1.55}
+#tab-market a{color:inherit;text-decoration:underline}
+#market-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:16px}
+#market-days button{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}
+#market-days button[aria-pressed=true]{outline:2px solid #3987ec}
+#market-days strong{display:block;font-size:18px;margin:6px auto}
+#market-days i{display:block;height:4px;border-radius:4px;background:#3987ec}
+</style>
+<div class="card-title">Mercado · Copacabana</div>
+<p id="market-state">Consultando dados…</p>
+<div id="market-body" hidden>
+<div class="pair">
+<div class="card"><div class="card-title">Airbnb · Copacabana</div>
+<p id="market-date"></p><div class="big" id="market-pct"></div><div id="market-count"></div>
+<p>Inclui reservas e bloqueios dos anfitriões. A disponibilidade pode ter mudado desde a coleta.</p>
+<div class="card-sub"><a href="https://insideairbnb.com/get-the-data/" target="_blank" rel="noopener">Inside Airbnb</a> · <span id="market-air"></span></div></div>
+<div class="card"><div class="card-title">Hotéis · Leme e Copacabana</div>
+<p>Ocupação divulgada para o período da pesquisa</p><div class="big" id="market-hotel"></div>
+<p id="market-title"></p><p>Esse percentual vale apenas para o período pesquisado.</p>
+<div class="card-sub"><a id="market-link" target="_blank" rel="noopener">HotéisRIO</a> · <span id="market-source"></span></div></div>
+</div>
+<div class="card"><div class="card-title">Indisponibilidade no Airbnb · 30 dias</div><p>Selecione uma data para consultar a amostra do dia.</p><div id="market-days"></div></div>
+</div>
+</section>
 <section id="tab-overview"><div class="kpis" id="kpis"></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title" id="mainTitle">Evolução anual</div><div class="card-sub">Receita, custos e balanço operacional</div></div><span class="badge period-badge" id="coverageBadge">—</span></div><div class="legend" id="mainLegend"></div><div class="chart" id="mainChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Receita por ano</div><div class="card-sub">Histórico disponível na base</div></div><span class="badge period-badge">—</span></div><div class="chart smallchart" id="annualRevenueChart"></div></div></div><div class="grid3"><div class="card"><div class="card-head"><div><div class="card-title">Composição dos custos fixos</div><div class="card-sub">Categorias registradas no período</div></div><span class="badge period-badge">—</span></div><div class="chart smallchart" id="fixedMixChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Manutenção</div><div class="card-sub">Evolução do gasto registrado</div></div><span class="badge period-badge">—</span></div><div class="chart smallchart" id="maintenanceChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Destaques</div><div class="card-sub">Principais movimentos</div></div></div><div class="insights" id="insights"></div></div></div><div class="card"><div class="card-head"><div><div class="card-title">Leitura executiva</div><div class="card-sub" id="executiveText">—</div></div></div></div></section>
 <section id="tab-balance" class="hidden"><div class="kpis" id="balanceKpis"></div><div class="grid finance-single-chart"><div class="card"><div class="card-head"><div><div class="card-title" id="balanceChartTitle">Balanço</div><div class="card-sub" id="balanceChartSub">Resultado do período selecionado</div></div><span class="badge period-badge">—</span></div><div class="chart" id="balanceOnlyChart"></div></div></div><div class="card"><div class="card-head"><div><div class="card-title">Tabela do balanço</div><div class="card-sub">Visão consolidada do período selecionado</div></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Período</th><th>Receita</th><th>Custos fixos</th><th>Manutenção</th><th>Taxa de limpeza</th><th>Custos totais</th><th>Balanço</th><th>Margem</th></tr></thead><tbody id="balanceBody"></tbody></table></div></div><div class="notice">O balanço é calculado como receita menos custos totais (custos fixos + manutenção + taxa de limpeza), respeitando o período selecionado. O cálculo mensal considera os meses com receita e total de custos registrados.</div></section>
 <section id="tab-costs" class="hidden"><div class="kpis" id="costKpis"></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title">Custos fixos</div><div class="card-sub">Somatório mensal registrado</div></div><span class="badge period-badge">—</span></div><div class="chart" id="fixedMonthlyChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Categorias de custo</div><div class="card-sub">Peso das categorias disponíveis</div></div><span class="badge period-badge">—</span></div><div class="chart" id="fixedCategoryChart"></div></div></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title">Taxa de limpeza</div><div class="card-sub">Gráfico respeitando a seleção de mês e ano</div></div><span class="badge period-badge">—</span></div><div class="chart" id="cleaningChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Custos fixos + Manutenção + Taxa de limpeza</div><div class="card-sub">Comparação mensal ou anual</div></div><span class="badge period-badge">—</span></div><div class="chart" id="costCompareChart"></div></div></div></section>
@@ -2010,5 +2038,42 @@ startDashboard();
   window.addEventListener('beforeunload',clearOnExit,{capture:true});
 })();
 
+</script>
+<script>
+(()=>{
+ const el=id=>document.getElementById('market-'+id), fmt=s=>s?.split('-').reverse().join('/')||'pendente';
+ const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
+ async function refresh(){
+ try{
+ const res=await fetch('/mercado.json',{cache:'no-store'});
+ if(!res.ok)throw Error();
+ const {air,hotel}=await res.json(), start=today();
+ el('state').textContent='Consulta diária às fontes públicas. As pesquisas têm datas próprias e independem dos filtros financeiros.';
+ el('hotel').textContent=hotel.pct+'%';
+ el('title').textContent=hotel.title;
+ if(hotel.url.startsWith('https://sindhoteisrj.com.br/noticias/'))el('link').href=hotel.url;
+ el('source').textContent='Publicação em '+fmt(hotel.date)+' · Consulta em '+fmt(hotel.checked);
+ el('air').textContent='Base de '+fmt(air.date)+' · Consulta em '+fmt(air.checked);
+ const days=el('days');days.replaceChildren();
+ for(let i=0;i<30;i++){
+ const d=new Date(start+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+i);
+ const key=d.toISOString().slice(0,10),[closed,n]=air.days[key]||[];
+ const rate=n?100*closed/n:0, label=n?rate.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'—';
+ const b=document.createElement('button');
+ b.innerHTML=(i?fmt(key).slice(0,5):'Hoje')+'<strong>'+label+'</strong><i style="width:'+rate+'%"></i>';
+ b.onclick=()=>{
+ for(const item of days.children)item.setAttribute('aria-pressed',String(item===b));
+ el('date').textContent='Anúncios indisponíveis em '+fmt(key);
+ el('pct').textContent=label;
+ el('count').textContent=n?closed.toLocaleString('pt-BR')+' de '+n.toLocaleString('pt-BR')+' anúncios':'Sem dados para esta data';
+ };
+ days.append(b);if(!i)b.click();
+ }
+ el('body').hidden=false;
+ }catch{el('state').textContent='Falha ao consultar o mercado. Clique em Mercado para tentar novamente.'}
+ }
+ document.querySelector('[data-tab="market"]').addEventListener('click',refresh);
+ setInterval(()=>{if(!document.getElementById('tab-market').classList.contains('hidden'))refresh()},3600000);
+})();
 </script>
 </body></html>
