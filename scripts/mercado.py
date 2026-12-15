@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 import csv,gzip,io,json,html,re,urllib.request,datetime,os
 from pathlib import Path
 from collections import Counter
@@ -33,8 +34,10 @@ def hotels(db):
     page=get(root+'?s=ocupacao').decode()
     urls=list(dict.fromkeys(re.findall(r'href="(https://sindhoteisrj\.com\.br/noticias/[a-z0-9-]+/?)"',page)))
     if not urls:raise ValueError('Busca indisponível')
-    for url in urls[:8]:
-        raw=get(url).decode()
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        pages=list(pool.map(get,urls[:8]))
+    for url,page in zip(urls,pages):
+        raw=page.decode()
         dt=re.search(r'published_time" content="([0-9-]{10})',raw)
         if not dt or dt[1]<=db.get('hotel',{}).get('date',''):continue
         body=html.unescape(re.sub('<[^>]*>',' ',raw))
@@ -42,8 +45,8 @@ def hotels(db):
         if m and float(m[2].replace(',','.'))<=100:
             db['hotel']=dict(date=dt[1],url=url,pct=m[2],title=html.unescape(re.search('<title>(.*?)</title>',raw,re.S)[1]).split(' - HotéisRIO')[0])
 def update(db):
-    errors=[]
-    for name,run in [('air',air),('hotel',hotels)]:
+    def check(task):
+        name,run=task
         try:
             run(db)
             checked=datetime.datetime.now(rio)
@@ -51,8 +54,9 @@ def update(db):
             db[name]['checkedTime']=checked.strftime('%H:%M')
         except Exception as err:
             print(name,str(err))
-            errors.append(name)
-    return errors
+            return name
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        return [name for name in pool.map(check,[('air',air),('hotel',hotels)]) if name]
 
 if __name__=='__main__':
     db=json.loads(path.read_text())
