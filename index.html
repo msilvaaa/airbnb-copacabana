@@ -476,8 +476,8 @@ body.dark #tab-market .closed{color:#fdba74}
 <p><strong id="market-snapshot"></strong> A disponibilidade pode ter mudado. Indisponíveis incluem reservas e bloqueios dos anfitriões.</p>
 </div><div class="card-sub"><a href="https://insideairbnb.com/get-the-data/" target="_blank" rel="noopener">Inside Airbnb</a> · <span id="market-air"></span></div></div>
 <div class="card"><div><div class="card-title">Hotéis · Leme e Copacabana</div>
-<p>Pesquisa conjunta dos dois bairros para o período indicado</p><div class="big" id="market-hotel"></div>
-<p id="market-title"></p><p>Esse percentual vale apenas para o período pesquisado.</p>
+<p id="market-title"></p><div class="split"><div><b>Disponíveis</b><div class="big free" id="market-hotel-free"></div><span>Estimativa</span></div><div><b>Indisponíveis</b><div class="big closed" id="market-hotel"></div><span>Ocupação divulgada</span></div></div>
+<p>A disponibilidade é estimada subtraindo a ocupação de 100%. Vale apenas para o período pesquisado e não confirma quartos à venda.</p>
 </div><div class="card-sub"><a id="market-link" target="_blank" rel="noopener">HotéisRIO</a> · <span id="market-source"></span></div></div>
 </div>
 <div class="card"><div class="card-title">Disponibilidade no Airbnb · 30 dias</div><p><strong id="market-range"></strong></p><div id="market-days"></div></div>
@@ -2078,7 +2078,10 @@ startDashboard();
  if(!res.ok)throw Error();
  const {air,hotel}=await res.json(), start=today();
  el('state').textContent='Consulta diária às fontes públicas. As pesquisas têm datas próprias e independem dos filtros financeiros.';
- el('hotel').textContent=hotel.pct+'%';
+ const occupied=parseFloat(String(hotel.pct).replace(',','.'));
+ const hotelPct=v=>Number.isFinite(occupied)&&occupied>=0&&occupied<=100?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—';
+ el('hotel').textContent=hotelPct(occupied);
+ el('hotel-free').textContent=hotelPct(100-occupied);
  el('title').textContent=hotel.title;
  if(hotel.url.startsWith('https://sindhoteisrj.com.br/noticias/'))el('link').href=hotel.url;
  const consulted=x=>fmt(x.checked)+(x.checkedTime?' às '+x.checkedTime+' (Rio)':'');
