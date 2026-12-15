@@ -468,7 +468,6 @@ body.dark #tab-market .closed{color:#fdba74}
 #market-days article div{display:flex;justify-content:space-between;margin-top:7px;gap:6px}
 </style>
 <div class="card-title">Ocupação · Copacabana</div>
-<label style="display:flex;align-items:center;gap:8px;margin-top:14px;cursor:pointer;font-size:14px"><input type="checkbox" id="market-auto" checked style="width:18px;height:18px;accent-color:var(--orange)"> Atualizar indicadores ao abrir o site</label>
 <p id="market-state" role="status">Consultando dados…</p>
 <div id="market-body" hidden>
 <div class="pair">
@@ -2073,8 +2072,6 @@ startDashboard();
 (()=>{
  const el=id=>document.getElementById('market-'+id), fmt=s=>s?.split('-').reverse().join('/')||'pendente';
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
- const auto=el('auto');
- try{auto.checked=localStorage.getItem('copacabanaAuto')!=='off'}catch{}
  let current,sequence=0;
  function merge(data){
  if(!current)current=data;
@@ -2150,13 +2147,9 @@ startDashboard();
 
  el('state').textContent='Falha ao consultar os dados de ocupação. Clique em Ocupação para tentar novamente.'}
  }
- auto.onchange=()=>{
- try{localStorage.setItem('copacabanaAuto',auto.checked?'on':'off')}catch{}
- refresh(auto.checked);
- };
- document.querySelector('[data-tab="market"]').addEventListener('click',()=>{if(!current)refresh(auto.checked)});
- refresh(auto.checked);
- window.addEventListener('pageshow',e=>{if(e.persisted)refresh(auto.checked)});
+ document.querySelector('[data-tab="market"]').addEventListener('click',()=>{if(!current)refresh(true)});
+ refresh(true);
+ window.addEventListener('pageshow',e=>{if(e.persisted)refresh(true)});
  setInterval(()=>refresh(),3600000);
  function scheduleDay(){
  const now=new Date(), next=Date.parse(today()+'T00:00:00-03:00')+86400000;
