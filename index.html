@@ -438,7 +438,13 @@ body.dark .controls .ctrl:nth-child(2) select,body.dark .controls .ctrl:nth-chil
  #kpis .k-label{font-size:10px;letter-spacing:0}
  #kpis .k-val{font-size:clamp(13px,3.85vw,22px)}
 }
-</style><style>#fixedMixChart svg text{font-size:13px!important}#fixedMixChart svg text:nth-of-type(1){font-size:15px!important}#fixedMixChart svg text:nth-of-type(2){font-size:22px!important}#fixedMixChart{height:370px;min-height:0}@media print{.app #fixedMixChart{height:330px}}</style></head>
+</style><style>
+#fixedMixChart{height:auto;min-height:0;aspect-ratio:460/270;margin:auto;width:100%;max-width:620px}
+svg.cost-ring text{color:inherit;fill:currentColor!important}
+#fixedMixChart svg.cost-ring text{font-size:var(--ring-size)!important}
+@media(min-width:1101px){#tab-overview .grid3{grid-template-columns:1.42fr 1fr 1fr}}
+@media print{.app #fixedMixChart{height:290px}}
+</style></head>
 <body>
 <style>.waiting .app>:not(.topbar),.waiting .topbar>:not(#syncStatus){visibility:hidden}
 .topbar:has(#syncStatus){padding-top:42px}
@@ -1248,7 +1254,7 @@ function lineChart(el,labels,series){const svg=svgBase(el),th=theme(),W=760,H=30
 function barChart(el,labels,values,opts={}){const compareLabels=compareMode&&labels.length<=2;const svg=svgBase(el),th=theme(),W=760,H=300,p={l:90,r:18,t:compareLabels?32:18,b:compareLabels?52:44},iw=W-p.l-p.r,ih=H-p.t-p.b,vals=values.filter(v=>v!=null);if(!vals.length){el.innerHTML='<div class="empty">Sem dados suficientes para este gráfico.</div>';return}if(compareLabels){const comparePoints=periodBounds().points;const y1=comparePoints[0]?.year||'';const y2=comparePoints[1]?.year||'';const legendStart=(W-140)/2;addText(svg,legendStart+18,10,y1,th.muted,11,'start','700');addText(svg,legendStart+88,10,y2,th.muted,11,'start','700');svg.appendChild(svgEl('rect',{x:legendStart+6,y:3,width:8,height:8,rx:2,fill:COLORS.blue}));svg.appendChild(svgEl('rect',{x:legendStart+76,y:3,width:8,height:8,rx:2,fill:COLORS.violet}))}const max=Math.max(0,...vals)*1.15||1;for(let g=0;g<=4;g++){const yy=p.t+ih*g/4;addLine(svg,p.l,yy,W-p.r,yy,th.line,1,'4 5');addText(svg,p.l-8,yy+4,moneyK(max-max*g/4),th.muted,12,'end')}const n=labels.length,slot=iw/n,bw=Math.max(10,slot*.58);labels.forEach((lab,i)=>{const v=values[i];if(v==null)return;const x=p.l+slot*i+(slot-bw)/2,h=Math.max(0,v)/max*ih,y=p.t+ih-h,barColor=compareLabels?(i===0?COLORS.blue:COLORS.violet):(opts.color||COLORS.blue),r=svgEl('rect',{x,y,width:bw,height:h,rx:7,fill:barColor});r.addEventListener('mousemove',e=>{const point=compareLabels?periodBounds().points[i]:null;tip(e,'<b>'+(point?(lab+'/'+point.year):lab)+'</b><br>'+fmt(v))});r.addEventListener('mouseleave',hideTip);svg.appendChild(r);if((window.innerWidth>650 ? n<=12 : true)){const monthShort=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];const isMonthSeries=labels.length===12&&labels.every((label,index)=>label===BASE_DATA.months[index]);const shown=compareLabels?lab:(isMonthSeries?monthShort[i]:(opts.labelLimit&&lab.length>opts.labelLimit?lab.slice(0,opts.labelLimit-1)+'…':(lab.length>11?lab.slice(0,10)+'…':lab)));addText(svg,x+bw/2,H-(compareLabels?20:16),shown,th.muted,12,'middle',compareLabels?'600':'400');if(opts.labelFontSize&&opts.labelFontSize<12){const label=svg.lastElementChild,current=parseFloat(label.getAttribute('font-size'))||12;label.setAttribute('font-size',String(current*opts.labelFontSize/12))}}});rememberChart(el,el.closest('.card')?.querySelector('.card-title')?.textContent||'Gráfico',compareLabels?labels.map((lab,i)=>{const point=periodBounds().points[i];return point?lab+'/'+point.year:lab}):labels,[{name:opts.name||'Valor',values,color:opts.color||COLORS.blue}],'bar')}
 function groupedBar(el,labels,series){const svg=svgBase(el),th=theme(),W=760,H=300,p={l:90,r:18,t:34,b:44},iw=W-p.l-p.r,ih=H-p.t-p.b,all=series.flatMap(s=>s.values.filter(v=>v!=null));if(!all.length){el.innerHTML='<div class="empty">Sem dados suficientes.</div>';return}const max=Math.max(0,...all)*1.15||1;const compareByPeriod=compareMode&&periodBounds().points.length===2&&labels.length===2&&series.length>2&&!series.every(s=>/^20\\d{2}$/.test(s.name||''));const legendItems=compareByPeriod?periodBounds().points.map((pt,i)=>({name:String(pt.year),color:i===0?COLORS.blue:COLORS.violet})):series;const legendWidths=legendItems.map(s=>(s.name||'').length*7+58),legendTotal=legendWidths.reduce((a,b)=>a+b,0);let lx=Math.max(24,(W-legendTotal)/2);legendItems.forEach((s,i)=>{const w=legendWidths[i];svg.appendChild(svgEl('rect',{x:lx,y:8,width:9,height:9,rx:2,fill:s.color}));addText(svg,lx+15,16,s.name,th.muted,11,'start','700');lx+=w});for(let g=0;g<=4;g++){const yy=p.t+ih*g/4;addLine(svg,p.l,yy,W-p.r,yy,th.line,1,'4 5');addText(svg,p.l-8,yy+4,moneyK(max-max*g/4),th.muted,15,'end')}const n=labels.length,slot=iw/n,bw=Math.max(7,slot*.72/series.length);labels.forEach((lab,i)=>{series.forEach((s,j)=>{const v=s.values[i];if(v==null)return;const x=p.l+slot*i+slot*.14+j*bw,h=v/max*ih,y=p.t+ih-h,barColor=compareByPeriod?(i===0?COLORS.blue:COLORS.violet):s.color,r=svgEl('rect',{x,y,width:Math.max(3,bw-3),height:h,rx:5,fill:barColor});r.addEventListener('mousemove',e=>{const pt=compareMode?periodBounds().points[i]:null;tip(e,'<b>'+lab+(pt?'/'+pt.year:'')+'</b><br>'+s.name+': '+fmt(v))});r.addEventListener('mouseleave',hideTip);svg.appendChild(r)});if((window.innerWidth>650 ? n<=12 : true))addText(svg,p.l+slot*i+slot/2,H-16,(compareMode&&n<=2)?lab:(lab.length>11?lab.slice(0,10)+'…':lab),th.muted,12)});rememberChart(el,el.closest('.card')?.querySelector('.card-title')?.textContent||'Gráfico',labels.map((lab,i)=>{const pt=compareMode?periodBounds().points[i]:null;return pt?lab+'/'+pt.year:lab}),series,'grouped')}
 function donutChart(el,labels,values,colors){
-  const svg=svgBase(el,360,368),cx=180,cy=134,R=130,r=94,total=values.filter(v=>v!=null&&v>0).reduce((a,b)=>a+b,0);
+  const svg=svgBase(el,460,270),cx=133,cy=135,R=130,r=97,total=values.filter(v=>v!=null&&v>0).reduce((a,b)=>a+b,0);
   if(!total){el.innerHTML='<div class="empty">Sem detalhamento disponível.</div>';return}
   let a0=-Math.PI/2;
   values.forEach((v,i)=>{
@@ -1262,8 +1268,10 @@ function donutChart(el,labels,values,colors){
     path.addEventListener('mouseleave',hideTip);
     svg.appendChild(path);a0=a1
   });
-  function labelAt(x,y,value,size,weight,limit,fill='var(--ink)'){
-    const t=svgEl('text',{x,y,fill,'font-size':size,'font-weight':weight,'text-anchor':'middle'});
+  function labelAt(x,y,value,size,weight,limit,anchor='middle'){
+    svg.classList.add('cost-ring');
+    const t=svgEl('text',{x,y,fill:'currentColor','font-size':size,'font-weight':weight,'text-anchor':anchor});
+    t.style.setProperty('--ring-size',size+'px');
     t.textContent=value;
     svg.appendChild(t);
     if(t.getComputedTextLength()>limit){
@@ -1271,12 +1279,13 @@ function donutChart(el,labels,values,colors){
       t.setAttribute('lengthAdjust','spacingAndGlyphs');
     }
   }
-  labelAt(cx,cy-12,'Total',15,600,150);
-  labelAt(cx,cy+17,fmt(total),22,800,165);
+  labelAt(cx,cy-14,'Total',18,600,150);
+  labelAt(cx,cy+17,fmt(total),22,800,171);
   labels.forEach((label,i)=>{
-    const x=4+(i%2)*182,y=288+Math.floor(i/2)*24;
-    svg.appendChild(svgEl('rect',{x,y:y-10,width:10,height:10,rx:3,fill:colors[i%colors.length]}));
-    labelAt(x+94,y,label+' · '+pct(values[i]/total),13,600,155);
+    const x=277,y=cy+(i-(labels.length-1)/2)*32+5;
+    svg.appendChild(svgEl('rect',{x,y:y-11,width:11,height:11,rx:3,fill:colors[i%colors.length]}));
+    labelAt(x+21,y,label,16,600,99,'start');
+    labelAt(457,y,pct(values[i]/total),16,700,56,'end');
   });
   rememberChart(el,el.closest('.card')?.querySelector('.card-title')?.textContent||'Gráfico',labels,[{name:'Valor',values}], 'donut')
 }
@@ -1955,7 +1964,20 @@ qs('editModalClose').addEventListener('click',()=>qs('editModal').classList.remo
     }
   }
   syncYearSelectorForView();syncMonthPickerUI();syncChoicePickerUI();renderAll();if(compareMode){const btn=qs('compareBtn');btn.classList.add('active');btn.textContent='↩ Sair da comparação'}
-}));qs('themeBtn').addEventListener('click',()=>{document.body.classList.toggle('dark');qs('themeBtn').textContent=document.body.classList.contains('dark')?'☀':'☾';renderAll()});qs('printBtn').addEventListener('click',()=>window.print());
+}));(()=>{
+ const system=matchMedia('(prefers-color-scheme: dark)');
+ const apply=(dark,redraw=true)=>{
+  document.body.classList.toggle('dark',dark);
+  document.documentElement.style.colorScheme=dark?'dark':'light';
+  qs('themeBtn').textContent=dark?'☀':'☾';
+  if(redraw)renderAll();
+ };
+ apply(system.matches,false);
+ const sync=()=>apply(system.matches);
+ if(system.addEventListener)system.addEventListener('change',sync);
+ else system.addListener(sync);
+ qs('themeBtn').addEventListener('click',()=>apply(!document.body.classList.contains('dark')));
+})();qs('printBtn').addEventListener('click',()=>window.print());
 document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));document.querySelectorAll('section[id^="tab-"]').forEach(s=>s.classList.add('hidden'));btn.classList.add('active');const target=qs('tab-'+btn.dataset.tab);target.classList.remove('hidden');try{renderAll()}catch(e){console.error('Erro ao renderizar o dashboard:',e)}if(btn.dataset.tab==='balance'){requestAnimationFrame(()=>{try{renderBalance()}catch(e){console.error('Erro ao renderizar Balanço:',e)}setTimeout(()=>{try{renderBalance()}catch(e){console.error('Erro ao renderizar Balanço:',e)}},50)})}}));
 function applyDashboardOpeningDefaults(){
   const yearSel=qs('yearSelect'),startSel=qs('monthStartSelect'),endSel=qs('monthEndSelect'),viewSel=qs('viewSelect');
