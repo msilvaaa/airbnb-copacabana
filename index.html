@@ -419,7 +419,7 @@ body.dark .controls .ctrl:nth-child(2) select,body.dark .controls .ctrl:nth-chil
 #air-summary>div+div{border-left:1px solid #ffffff66}
 #air-summary strong{display:block;font-size:22px;color:#bcffdb}
 #air-summary #market-top-off{color:#ffe1ae}
-#market-top-info{grid-column:1/-1;color:#fff;font-size:12px;margin-top:6px}
+
 }
 @media print{#air-summary{display:none}}
 </style></head>
@@ -433,7 +433,7 @@ body.dark .controls .ctrl:nth-child(2) select,body.dark .controls .ctrl:nth-chil
 
 <script>document.body.classList.add('waiting')</script>
 <div class="app">
-<div class="topbar"><div id="syncStatus" role="status">Carregando dados do dashboard…</div><div class="brand"><div class="brand-title"><div class="title">Airbnb - Copacabana Rio de Janeiro</div><div class="rating-line"><span class="rating" id="mainRating">★ —</span><span class="rating-reviews" id="ratingReviewCount">de — avaliações</span></div><div class="rating-goals"><span id="ratingGoalNext">Faltam — avaliações para alcançar o próximo nível.</span><span id="ratingGoalFive">Faltam — avaliações para alcançar a nota 5,00.</span></div><div class="subtitle"></div></div></div><div class="actions"><div id="air-summary"><div><b>Disponíveis</b><strong id="market-top-pct">—</strong><span id="market-top-count">—</span></div><div><b>Indisponíveis</b><strong id="market-top-off">—</strong><span id="market-top-offcount">—</span></div><span id="market-top-info">Airbnb · Copacabana</span></div><button class="action primary" id="editBtn">✎ Editar dados</button><button class="action" id="printBtn">⎙ Imprimir</button><button class="action" id="themeBtn">☾</button></div></div>
+<div class="topbar"><div id="syncStatus" role="status">Carregando dados do dashboard…</div><div class="brand"><div class="brand-title"><div class="title">Airbnb - Copacabana Rio de Janeiro</div><div class="rating-line"><span class="rating" id="mainRating">★ —</span><span class="rating-reviews" id="ratingReviewCount">de — avaliações</span></div><div class="rating-goals"><span id="ratingGoalNext">Faltam — avaliações para alcançar o próximo nível.</span><span id="ratingGoalFive">Faltam — avaliações para alcançar a nota 5,00.</span></div><div class="subtitle"></div></div></div><div class="actions"><div id="air-summary"><div><b>Disponíveis</b><strong id="market-top-pct">—</strong><span id="market-top-count">—</span></div><div><b>Indisponíveis</b><strong id="market-top-off">—</strong><span id="market-top-offcount">—</span></div></div><button class="action primary" id="editBtn">✎ Editar dados</button><button class="action" id="printBtn">⎙ Imprimir</button><button class="action" id="themeBtn">☾</button></div></div>
 <div class="nav"><button class="tab active" data-tab="overview">Visão geral</button><button class="tab" data-tab="balance">Balanço</button><button class="tab" data-tab="costs">Custos</button><button class="tab" data-tab="finance">Financiamento</button><button class="tab" data-tab="market">Ocupação</button><button class="tab" data-tab="data">Dados</button></div>
 <div class="controls"><div class="ctrl"><label>Ano</label><select id="yearSelect" autocomplete="off"></select></div><div class="ctrl month-filter-ctrl"><label>Mês</label><select id="monthSelect" autocomplete="off"><option value="all">Todos os meses</option></select></div><div class="ctrl"><label>Mês inicial</label><select id="monthStartSelect" autocomplete="off"></select></div><div class="ctrl"><label>Mês final</label><select id="monthEndSelect" autocomplete="off"></select></div><div class="ctrl"><label>Visão</label><select id="viewSelect" autocomplete="off"><option value="annual">Anual</option><option value="monthly">Mensal</option></select></div><div class="compare-row"><button id="compareBtn" class="compare-btn" type="button">⇄ Comparar</button></div></div><div class="period-note">O período selecionado é aplicado às abas financeiras. Na visão <strong>Mensal</strong>, você vê os meses do intervalo; na visão <strong>Anual</strong>, compara os anos usando somente esse mesmo período.</div>
 <section id="tab-market" class="hidden">
@@ -2094,7 +2094,7 @@ startDashboard();
  el('off').textContent=off;
  el('offcount').textContent=n?num(closed)+' anúncios':'—';
  for(const id of ['pct','count','off','offcount'])el('top-'+id).textContent=el(id).textContent;
- el('top-info').textContent='Copacabana · '+fmt(start).slice(0,5)+(n?' · Base de '+fmt(air.date):' · Sem dados');
+
  }
  const item=document.createElement('article');
  item.innerHTML='<strong>'+(key===start?'Hoje · ':'')+fmt(key)+'</strong>'+(n?
@@ -2104,7 +2104,7 @@ startDashboard();
  el('body').hidden=false;
  }catch{
  for(const id of ['pct','count','off','offcount'])el('top-'+id).textContent='—';
- el('top-info').textContent='Copacabana · Consulta indisponível';
+
  el('state').textContent='Falha ao consultar os dados de ocupação. Clique em Ocupação para tentar novamente.'}
  }
  document.querySelector('[data-tab="market"]').addEventListener('click',refresh);
