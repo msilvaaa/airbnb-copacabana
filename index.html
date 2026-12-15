@@ -2204,11 +2204,32 @@ startDashboard();
  window.addEventListener('beforeprint',()=>{
   if(active||!width||document.body.classList.contains('chart-modal-printing'))return;
   active=true;
-  for(const [rule,,matches] of rules)rule.media.mediaText=matches?'all':'not all';
-  const wide=width>900, scale=Math.min(1,(wide?279:192)*96/25.4/width);
-  page.textContent='@page{size:A4 '+(wide?'landscape':'portrait')+';margin:8mm}'+
-   '@media print{body{width:'+width+'px;margin:0 auto;zoom:'+scale+'}'+
-   '.app .topbar{margin-inline:calc(50% - '+width/2+'px);padding-inline:'+Math.max(width<=650?18:24,(width-1500)/2+24)+'px}}';
+  const charts=!!document.querySelector('.app section:not(.hidden) .chart');
+  const layout=charts?1200:width;
+  for(const [rule,query,matches] of rules){
+   const match=charts?[...query.matchAll(/(min|max)-width:\s*([\d.]+)px/g)].every(([,type,v])=>type==='min'?layout>=+v:layout<=+v):matches;
+   rule.media.mediaText=match?'all':'not all';
+  }
+  const wide=!charts&&layout>900, scale=Math.min(1,(wide?279:192)*96/25.4/layout);
+  page.textContent=`@page{size:A4 ${wide?'landscape':'portrait'};margin:8mm}
+   @media print{
+    body{width:${layout}px;margin:0 auto;zoom:${scale}}
+    .app .topbar{margin-inline:calc(50% - ${layout/2}px);padding-inline:${Math.max(layout<=650?18:24,(layout-1500)/2+24)}px}
+    ${charts?`
+    .app .grid,.app .grid3,.app .chart,.app .chart svg,.app .card:has(.chart),.app .kpis{break-inside:avoid;page-break-inside:avoid}
+    .app .grid,.app .grid3,.app .kpis,.app .controls,.app .nav{gap:10px;margin-bottom:10px}
+    .app .card,.app .kpi,.app .controls{padding:12px}
+    .app #kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+    .app #kpis .k-val{font-size:20px}
+    .app #mainChart svg text{font-size:16px!important}
+    .app .chart{height:260px;min-height:0}
+    .app .finance-single-chart .chart{height:330px}
+    .app .card-head{margin-bottom:8px}
+    .app .ins{padding:8px}
+    .app .card:has(table){break-inside:auto}
+    .app .card:has(table) .card-head{break-after:avoid}
+    `:''}
+   }`;
  });
  window.addEventListener('afterprint',()=>{
   if(!active)return;
