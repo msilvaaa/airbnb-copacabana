@@ -480,7 +480,14 @@ body:has(#tab-market:not(.hidden)) :is(.controls:has(#yearSelect),.period-note){
 body.dark #tab-market .free{color:#6ee7b7}
 body.dark #tab-market .closed{color:#fdba74}
 #market-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:10px}
-#market-days article{font-size:13px;font-variant-numeric:tabular-nums}
+#market-days article:has(details){padding:0;align-self:start}
+#market-days article:has(details[open]){border-color:var(--orange)}
+#market-days summary{cursor:pointer;list-style:none;padding:12px;border-radius:12px}
+#market-days summary::-webkit-details-marker{display:none}
+#market-days summary::before{content:'+';float:right;font-weight:800;color:var(--muted)}
+#market-days details[open] summary::before{content:'−'}
+#market-days .numbers{display:block;border-top:1px solid var(--line);margin:0 12px;padding:4px 0 12px}
+#market-days article{font-size:13px;break-inside:avoid;font-variant-numeric:tabular-nums}
 #market-days article div{display:flex;justify-content:space-between;margin-top:7px;gap:6px}
 </style>
 <div class="card-title">Ocupação · Copacabana</div>
@@ -496,7 +503,7 @@ body.dark #tab-market .closed{color:#fdba74}
 <p>A disponibilidade é estimada subtraindo a ocupação de 100%. Vale apenas para o período pesquisado e não confirma quartos à venda.</p>
 </div><div class="card-sub"><a id="market-link" target="_blank" rel="noopener">HotéisRIO</a> · <span id="market-source"></span></div></div>
 </div>
-<div class="card"><div class="card-title">Disponibilidade no Airbnb · 30 dias</div><p><strong id="market-range"></strong></p><div id="market-days"></div></div>
+<div class="card"><div class="card-title">Disponibilidade no Airbnb · 30 dias</div><p><strong id="market-range"></strong> · Toque em uma data para ver as quantidades.</p><div id="market-days"></div></div>
 </div>
 </section>
 <section id="tab-overview"><div class="kpis" id="kpis"></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title" id="mainTitle">Evolução anual</div><div class="card-sub">Receita, custos e balanço operacional</div></div><span class="badge period-badge" id="coverageBadge">Pendente</span></div><div class="legend" id="mainLegend"></div><div class="chart" id="mainChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Receita por ano</div><div class="card-sub">Histórico disponível na base</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="annualRevenueChart"></div></div></div><div class="grid3"><div class="card"><div class="card-head"><div><div class="card-title">Composição dos custos fixos</div><div class="card-sub">Categorias registradas no período</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="fixedMixChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Manutenção</div><div class="card-sub">Evolução do gasto registrado</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="maintenanceChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Destaques</div><div class="card-sub">Principais movimentos</div></div></div><div class="insights" id="insights"></div></div></div><div class="card"><div class="card-head"><div><div class="card-title">Leitura executiva</div><div class="card-sub" id="executiveText">Pendente</div></div></div></div></section>
@@ -2137,6 +2144,7 @@ startDashboard();
  el('range').textContent=fmt(start)+' a '+fmt(keys[29]);
  el('snapshot').textContent='Dados de '+fmt(air.date)+'.';
  const days=el('days');
+ const expanded=new Set([...days.querySelectorAll('details[open]')].map(d=>d.dataset.day));
  days.replaceChildren();
  const num=x=>x.toLocaleString('pt-BR');
  const pct=(x,n)=>n?(100*x/n).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'Pendente';
@@ -2155,6 +2163,13 @@ startDashboard();
  const item=document.createElement('article');
  item.innerHTML='<strong>'+(key===start?'Hoje · ':'')+fmt(key)+'</strong>'+(n?
  '<div>Disponíveis <b class="free">'+free+'</b></div><div>Indisponíveis <b class="closed">'+off+'</b></div>':'<div>Sem dados</div>');
+ if(n){
+ const details=document.createElement('details');
+ details.dataset.day=key;
+ details.open=expanded.has(key);
+ details.innerHTML='<summary>'+item.innerHTML+'</summary><div class="numbers"><div>Disponíveis <b class="free">'+num(available)+'</b></div><div>Indisponíveis <b class="closed">'+num(closed)+'</b></div><div>Total de anúncios <b>'+num(n)+'</b></div></div>';
+ item.replaceChildren(details);
+ }
  days.append(item);
  }
  el('body').hidden=false;
