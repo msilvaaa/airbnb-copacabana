@@ -468,7 +468,8 @@ body.dark #tab-market .closed{color:#fdba74}
 #market-days article div{display:flex;justify-content:space-between;margin-top:7px;gap:6px}
 </style>
 <div class="card-title">Ocupação · Copacabana</div>
-<p id="market-state">Consultando dados…</p>
+<label style="display:flex;align-items:center;gap:8px;margin-top:14px;cursor:pointer;font-size:14px"><input type="checkbox" id="market-auto" checked style="width:18px;height:18px;accent-color:var(--orange)"> Atualizar indicadores ao abrir o site</label>
+<p id="market-state" role="status">Consultando dados…</p>
 <div id="market-body" hidden>
 <div class="pair">
 <div class="card"><div><div class="card-title">Airbnb · Copacabana</div>
@@ -2072,12 +2073,44 @@ startDashboard();
 (()=>{
  const el=id=>document.getElementById('market-'+id), fmt=s=>s?.split('-').reverse().join('/')||'pendente';
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
- async function refresh(){
- try{
- const res=await fetch('/mercado.json',{cache:'no-store'});
+ const auto=el('auto');
+ try{auto.checked=localStorage.getItem('copacabanaAuto')!=='off'}catch{}
+ let current,sequence=0;
+ function merge(data){
+ if(!current)current=data;
+ for(const name of ['air','hotel']){
+ const stamp=x=>x.date+x.checked+(x.checkedTime||'');
+ if(stamp(data[name])>=stamp(current[name]))current[name]=data[name];
+ }
+ render(current);
+ }
+ async function refresh(live=false){
+ const id=++sequence;
+ const read=async url=>{
+ const res=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(100000)});
  if(!res.ok)throw Error();
- const {air,hotel}=await res.json(), start=today();
- el('state').textContent='Consulta diária às fontes públicas. As pesquisas têm datas próprias e independem dos filtros financeiros.';
+ return res.json();
+ };
+ el('state').textContent=live?'Consultando Inside Airbnb e HotéisRIO…':'Carregando dados salvos…';
+ try{
+ const data=await read('/mercado.json');
+ if(id!==sequence)return;
+ merge(data);
+ el('state').textContent='Consulta diária agendada para 7h17 (Rio).';
+ }catch{if(id===sequence)el('state').textContent='Falha ao carregar os dados salvos.'}
+ if(!live||id!==sequence)return;
+ el('state').textContent='Consultando Inside Airbnb e HotéisRIO…';
+ try{
+ const data=await read('/api/ocupacao');
+ if(id!==sequence)return;
+ merge(data);
+ const failed=data.errors.map(k=>k==='air'?'Inside Airbnb':'HotéisRIO');
+ el('state').textContent=failed.length?'Consulta indisponível em '+failed.join(' e ')+'. Mantidos os últimos dados dessas fontes.':'Fontes consultadas. Cada indicador reflete a data da base ou da pesquisa.';
+ }catch{if(id===sequence)el('state').textContent='Falha na consulta ao abrir. Confira as datas dos últimos dados disponíveis.'}
+ }
+ function render({air,hotel}){
+ try{
+ const start=today();
  const occupied=parseFloat(String(hotel.pct).replace(',','.'));
  const hotelPct=v=>Number.isFinite(occupied)&&occupied>=0&&occupied<=100?v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%':'—';
  el('hotel').textContent=hotelPct(occupied);
@@ -2117,10 +2150,14 @@ startDashboard();
 
  el('state').textContent='Falha ao consultar os dados de ocupação. Clique em Ocupação para tentar novamente.'}
  }
- document.querySelector('[data-tab="market"]').addEventListener('click',refresh);
- refresh();
- setInterval(refresh,3600000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+ auto.onchange=()=>{
+ try{localStorage.setItem('copacabanaAuto',auto.checked?'on':'off')}catch{}
+ refresh(auto.checked);
+ };
+ document.querySelector('[data-tab="market"]').addEventListener('click',()=>{if(!current)refresh(auto.checked)});
+ refresh(auto.checked);
+ window.addEventListener('pageshow',e=>{if(e.persisted)refresh(auto.checked)});
+ setInterval(()=>refresh(),3600000);
  function scheduleDay(){
  const now=new Date(), next=Date.parse(today()+'T00:00:00-03:00')+86400000;
  setTimeout(()=>{refresh();scheduleDay()},Math.max(1000,next-now+500));

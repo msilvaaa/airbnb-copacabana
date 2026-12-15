@@ -1,13 +1,15 @@
-import csv,gzip,io,json,html,re,subprocess,datetime,os
+import csv,gzip,io,json,html,re,urllib.request,datetime,os
 from pathlib import Path
 from collections import Counter
 from zoneinfo import ZoneInfo
 rio=ZoneInfo('America/Sao_Paulo')
-path=Path('mercado.json')
-db=json.loads(path.read_text()) if path.exists() else {}
+path=Path(__file__).resolve().parents[1]/'mercado.json'
+
 def get(url):
-    return subprocess.check_output(['curl','-fsSL','--retry','1','--max-time','100',url])
-def air():
+    req=urllib.request.Request(url,headers={'User-Agent':'CopacabanaDashboard/1.0'})
+    with urllib.request.urlopen(req,timeout=15) as response:
+        return response.read()
+def air(db):
     page=get('https://insideairbnb.com/get-the-data/').decode()
     date=max(re.findall(r'data.insideairbnb.com/brazil/rj/rio-de-janeiro/(\d{4}-\d\d-\d\d)/data/calendar.csv.gz',page))
     if db.get('air',{}).get('date','')>=date:return
@@ -26,7 +28,7 @@ def air():
     days={d.decode():[closed[d],n] for d,n in sorted(total.items()) if n>100}
     if len(days)<30:raise ValueError('Calendário incompleto')
     db['air']=dict(date=date,days=days)
-def hotels():
+def hotels(db):
     root='https://sindhoteisrj.com.br/'
     page=get(root+'?s=ocupacao').decode()
     urls=list(dict.fromkeys(re.findall(r'href="(https://sindhoteisrj\.com\.br/noticias/[a-z0-9-]+/?)"',page)))
@@ -39,13 +41,21 @@ def hotels():
         m=re.search(r'(Leme\s*[/–-]\s*Copacabana|Copacabana\s*[/–-]\s*Leme)[\s:(–-]*(\d{1,3}(?:[.,]\d+)?)\s*%',body,re.I)
         if m and float(m[2].replace(',','.'))<=100:
             db['hotel']=dict(date=dt[1],url=url,pct=m[2],title=html.unescape(re.search('<title>(.*?)</title>',raw,re.S)[1]).split(' - HotéisRIO')[0])
-errors=[]
-for name,run in [('air',air),('hotel',hotels)]:
-    try:
-        run()
-        checked=datetime.datetime.now(rio)
-        db[name]['checked']=checked.date().isoformat()
-        db[name]['checkedTime']=checked.strftime('%H:%M')
-    except Exception as err:errors.append(str(err))
-path.write_text(json.dumps(db,ensure_ascii=False,indent=1)+'\n')
-if errors:raise SystemExit(str(errors))
+def update(db):
+    errors=[]
+    for name,run in [('air',air),('hotel',hotels)]:
+        try:
+            run(db)
+            checked=datetime.datetime.now(rio)
+            db[name]['checked']=checked.date().isoformat()
+            db[name]['checkedTime']=checked.strftime('%H:%M')
+        except Exception as err:
+            print(name,str(err))
+            errors.append(name)
+    return errors
+
+if __name__=='__main__':
+    db=json.loads(path.read_text())
+    errors=update(db)
+    path.write_text(json.dumps(db,ensure_ascii=False,indent=1)+'\n')
+    if errors:raise SystemExit(str(errors))
