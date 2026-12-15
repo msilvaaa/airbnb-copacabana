@@ -713,11 +713,11 @@ async function loadSharedDashboardData(){
   cloudReady=true;
   return o;
 }
-async function syncLiveRating(){
+async function syncLiveRating(prefetched){
   // A nota compartilhada no Neon é sempre a fonte oficial.
   // Não permitir que localStorage ou o estado deste navegador sobrescrevam
   // um valor mais recente gravado por outro dispositivo.
-  const payload=await liveRatingRequest('GET');
+  const payload=prefetched??await liveRatingRequest('GET');
   const serverRating={
     5:Number(payload.nota_5),4:Number(payload.nota_4),3:Number(payload.nota_3),
     2:Number(payload.nota_2),1:Number(payload.nota_1)
@@ -2013,46 +2013,52 @@ function resetFiltersToDefault(){
   requestAnimationFrame(()=>{syncMonthPickerUI();syncChoicePickerUI()});
 }
 
-// Ao abrir/reabrir o site, aguarda a leitura do Neon antes de desenhar
-// os valores. Assim o usuário não vê um valor provisório que muda sozinho.
 async function startDashboard(){
-  // Usa imediatamente o último estado confirmado/sincronizado, quando existir.
-  // Assim a tela não passa por valores antigos nem altera os filtros durante a carga.
+  const status=qs('syncStatus'), edit=qs('editBtn');
+  const financial=loadSharedDashboardData();
+  const rating=liveRatingRequest('GET').catch(()=>null);
+  let visible=false;
+  function show(){
+    DATA=loadMergedData();
+    years=getYears();
+    if(visible){setSelects();renderAll()}else resetFiltersToDefault();
+    renderRating();
+    document.body.classList.remove('waiting');
+    visible=true;
+  }
+  edit.disabled=true;
   try{
     const snapshot=loadCloudSnapshot();
     if(snapshot?.overrides && typeof snapshot.overrides==='object'){
       cloudOverrides=snapshot.overrides;
       cloudReady=true;
+      status.textContent='Exibindo a última versão salva. Atualizando dados…';
+      show();
     }
-    DATA=loadMergedData();
-    years=getYears();
-    resetFiltersToDefault();
-    renderRating();
-    renderAll();
-    applyDashboardOpeningDefaults();
-  }catch(e){
-    console.error('Dashboard initial render error',e);
-  }
-
-  const status=qs('syncStatus');
+  }catch(e){console.warn(e)}
+  let synced=false;
   try{
-    await loadSharedDashboardData();
-    let ratingOk=true;
-    try{await syncLiveRating()}catch(e){ratingOk=false; console.warn(e)}
-    if(!ratingOk)status.classList.add('syncWarning');
-    status.textContent='Dados financeiros sincronizados em '+new Date().toLocaleString('pt-BR')+(ratingOk?'':' · Avaliações desatualizadas');
-    DATA=loadMergedData();
-    years=getYears();
-    renderRating();
-    renderAll();
+    await financial;
+    show();
     saveCloudSnapshot();
+    synced=true;
+    status.textContent='Dados financeiros sincronizados em '+new Date().toLocaleString('pt-BR');
   }catch(e){
-    console.error('Dashboard startup sync error:',e);
+    if(!visible)show();
     status.classList.add('syncWarning');
-    status.textContent='Falha na sincronização. Os valores locais podem estar desatualizados. Recarregue a página para tentar novamente.';
+    status.textContent='Falha na sincronização. Os valores locais podem estar desatualizados.';
   }finally{
-    document.body.classList.remove('waiting');
+    edit.disabled=false;
   }
+  const previous=currentRating;
+  const payload=await rating;
+  if(currentRating!==previous)return;
+  try{
+    if(!payload)throw Error('Avaliações indisponíveis');
+    await syncLiveRating(payload);
+    renderRating();
+    if(synced)saveCloudSnapshot();
+  }catch(e){status.classList.add('syncWarning');status.textContent+=' · Avaliações desatualizadas'}
 }
 [5,4,3,2,1].forEach(s=>qs('rating'+s)?.addEventListener('input',updateRatingPreview));
 initMonthPickers();
@@ -2061,8 +2067,7 @@ handlePasswordRecovery();
 
 // Se o navegador restaurar a página pelo histórico/bfcache, os filtros
 // também voltam obrigatoriamente ao padrão de abertura.
-window.addEventListener('pageshow',()=>applyDashboardOpeningDefaults());
-window.addEventListener('load',()=>setTimeout(applyDashboardOpeningDefaults,50));
+window.addEventListener('pageshow',event=>{if(event.persisted)applyDashboardOpeningDefaults()});
 
 // A nota precisa aparecer imediatamente, mesmo enquanto o Neon está sendo consultado.
 // O valor confirmado pelo Neon/localStorage será aplicado logo depois.
@@ -2134,6 +2139,7 @@ startDashboard();
  if(!res.ok)throw Error();
  return res.json();
  };
+ const fresh=live?read('/api/ocupacao').catch(()=>null):null;
  el('state').textContent=live?'Consultando Inside Airbnb e HotéisRIO…':'Carregando dados salvos…';
  try{
  const data=await read('/mercado.json');
@@ -2144,7 +2150,8 @@ startDashboard();
  if(!live||id!==sequence)return;
  el('state').textContent='Consultando Inside Airbnb e HotéisRIO…';
  try{
- const data=await read('/api/ocupacao');
+ const data=await fresh;
+ if(!data)throw Error();
  if(id!==sequence)return;
  merge(data);
  const failed=data.errors.map(k=>k==='air'?'Inside Airbnb':'HotéisRIO');
