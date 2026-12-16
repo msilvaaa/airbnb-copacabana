@@ -485,8 +485,8 @@ svg.cost-ring text{color:inherit;fill:currentColor!important}
 
 <script>document.body.classList.add('waiting')</script>
 <div class="app">
-<div class="topbar"><div id="syncStatus" role="status">Carregando dados do dashboard…</div><div class="brand"><div class="brand-title"><div class="title">Airbnb - Copacabana Rio de Janeiro</div><div class="rating-line"><span class="rating" id="mainRating">★ Pendente</span><span class="rating-reviews" id="ratingReviewCount">Avaliações pendentes</span></div><div class="rating-goals"><span id="ratingGoalNext"></span><span id="ratingGoalFive"></span></div><div class="subtitle"></div></div></div><div class="actions"><button class="action primary" id="editBtn">✎ Editar dados</button><button class="action" id="printBtn">⎙ Imprimir</button><button class="action" id="themeBtn">☾</button></div></div>
-<div class="nav"><button class="tab active" data-tab="overview">Visão geral</button><button class="tab" data-tab="balance">Balanço</button><button class="tab" data-tab="costs">Custos</button><button class="tab" data-tab="finance">Financiamento</button><button class="tab" data-tab="projections">Projeções</button><button type="button" class="sheet-link" data-sheet="reservas"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>Reservas</button><button type="button" class="sheet-link" data-sheet="porta"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>Porta</button></div>
+<div class="topbar"><div id="syncStatus" role="status">Carregando dados do dashboard…</div><div class="brand"><div class="brand-title"><div class="title">Airbnb - Copacabana Rio de Janeiro</div><div class="rating-line"><span class="rating" id="mainRating">★ Pendente</span><span class="rating-reviews" id="ratingReviewCount">Avaliações pendentes</span></div><div class="rating-goals"><span id="ratingGoalNext"></span><span id="ratingGoalFive"></span></div><div class="subtitle"></div></div></div><div class="actions"><button class="action primary" id="editBtn">✎ Editar dados</button><button class="action" id="printBtn">⎙ Imprimir</button><button class="action" id="themeBtn">☾</button><div class="sheet-actions"><button type="button" class="sheet-link" data-sheet="reservas"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>Reservas</button><button type="button" class="sheet-link" data-sheet="porta"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>Porta</button></div></div></div>
+<div class="nav"><button class="tab active" data-tab="overview">Visão geral</button><button class="tab" data-tab="balance">Balanço</button><button class="tab" data-tab="costs">Custos</button><button class="tab" data-tab="finance">Financiamento</button><button class="tab" data-tab="projections">Projeções</button></div>
 <div class="controls"><div class="ctrl"><label>Ano</label><select id="yearSelect" autocomplete="off"></select></div><div class="ctrl month-filter-ctrl"><label>Mês</label><select id="monthSelect" autocomplete="off"><option value="all">Todos os meses</option></select></div><div class="ctrl"><label>Mês inicial</label><select id="monthStartSelect" autocomplete="off"></select></div><div class="ctrl"><label>Mês final</label><select id="monthEndSelect" autocomplete="off"></select></div><div class="ctrl"><label>Visão</label><select id="viewSelect" autocomplete="off"><option value="annual">Anual</option><option value="monthly">Mensal</option></select></div><div class="compare-row"><button id="compareBtn" class="compare-btn" type="button">⇄ Comparar</button></div></div><div class="period-note">O período selecionado é aplicado às abas financeiras. Na visão <strong>Mensal</strong>, você vê os meses do intervalo; na visão <strong>Anual</strong>, compara os anos usando somente esse mesmo período.</div>
 
 <section id="tab-overview"><div class="kpis" id="kpis"></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title" id="mainTitle">Evolução anual</div><div class="card-sub">Receita, custos e balanço operacional</div></div><span class="badge period-badge" id="coverageBadge">Pendente</span></div><div class="legend" id="mainLegend"></div><div class="chart" id="mainChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Receita por ano</div><div class="card-sub">Histórico disponível na base</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="annualRevenueChart"></div></div></div><div class="grid3"><div class="card"><div class="card-head"><div><div class="card-title">Composição dos custos fixos</div><div class="card-sub">Categorias registradas no período</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="fixedMixChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Manutenção</div><div class="card-sub">Evolução do gasto registrado</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="maintenanceChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Destaques</div><div class="card-sub">Principais movimentos</div></div></div><div class="insights" id="insights"></div></div></div><div class="card"><div class="card-head"><div><div class="card-title">Leitura executiva</div><div class="card-sub" id="executiveText">Pendente</div></div></div></div></section>
@@ -591,11 +591,11 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 
 <div class="modal-backdrop" id="loginModal">
   <div class="login-card">
-    <form id="loginForm" autocomplete="off" novalidate>
+    <form id="loginForm" autocomplete="on" novalidate>
       <div class="login-brand"><div class="login-logo">🔒</div><div><strong>Acesso ao editor</strong><div style="font-size:11px;color:var(--muted);margin-top:2px">Área protegida</div></div></div>
       <h2>Autenticação</h2>
       <p>Entre com seu e-mail e senha do Neon para editar os dados do dashboard.</p>
-      <div class="field"><label for="loginUser">E-mail</label><input id="loginUser" name="username" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" data-form-type="other" value="" placeholder="seu e-mail" inputmode="email"></div>
+      <div class="field"><label for="loginUser">E-mail</label><input id="loginUser" name="username" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" value="" placeholder="seu e-mail" inputmode="email"></div>
       <div class="field" style="margin-top:12px"><label for="loginPass">Senha</label><div class="password-wrap"><input id="loginPass" name="password" type="password" autocomplete="current-password" placeholder="Senha"><button class="toggle-pass" id="togglePass" type="button" aria-label="Mostrar senha">👁</button></div></div>
       <div class="login-error" id="loginError"></div>
       <div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="toggle-pass" id="forgotPassBtn" type="button" style="position:static;transform:none;padding:4px 0">Esqueci a senha</button></div><div class="login-actions"><button class="action" id="cancelLoginBtn" type="button">Cancelar</button><button class="action primary" id="loginBtn" type="submit">Entrar</button></div>
@@ -1812,7 +1812,17 @@ function updateLoggedUser(){
 }
 
 let requestedField='';
-function openEditor(field){requestedField=typeof field==='string'?field:'';qs('saveEditBtn').disabled=false;qs('loginError').textContent='';qs('loginModal').classList.add('open');setTimeout(()=>{const u=qs('loginUser');if(!u.value){try{u.value=localStorage.getItem('dashboard_login_username')||''}catch(e){}}u.focus()},50)}
+let sheetTarget='';
+document.querySelectorAll('.sheet-link').forEach(button=>button.addEventListener('click',()=>openEditor('',button.dataset.sheet)));
+function openEditor(field,sheet=''){
+ sheetTarget=sheet;
+ const name=sheet==='porta'?'Porta':'Reservas';
+ qs('loginForm').querySelector('.login-brand strong').textContent=sheet?'Acessar '+name:'Acesso ao editor';
+ qs('loginForm').querySelector('p').textContent=sheet?'Use o mesmo e-mail e senha de Editar dados para abrir a planilha em uma nova aba.':'Entre com seu e-mail e senha do Neon para editar os dados do dashboard.';
+ qs('loginBtn').textContent=sheet?'Abrir planilha ↗':'Entrar';
+ qs('loginPass').type='password';
+ qs('loginPass').value='';
+requestedField=typeof field==='string'?field:'';qs('saveEditBtn').disabled=false;qs('loginError').textContent='';qs('loginModal').classList.add('open');setTimeout(()=>{const u=qs('loginUser');if(!u.value){try{u.value=localStorage.getItem('dashboard_login_username')||''}catch(e){}}u.focus()},50)}
 async function resetNeonPassword(){
   const u=qs('loginUser').value.trim();
   if(!u){qs('loginError').textContent='Informe seu e-mail primeiro.';qs('loginUser').focus();return}
@@ -1847,6 +1857,13 @@ async function logoutEditor(){
   cloudUser=null;cloudAuthToken=null;qs('editModal').classList.remove('open');qs('loginModal').classList.remove('open');qs('loginPass').value='';qs('loginError').textContent='';
 }
 async function authenticateEditor(){
+  if(qs('loginBtn').disabled)return;
+  const destination=sheetTarget;
+  if(!qs('loginUser').value.trim()||!qs('loginPass').value){qs('loginError').textContent='Informe seu e-mail e senha.';return}
+  qs('loginBtn').disabled=true;
+  const popup=destination?window.open('about:blank','_blank'):null;
+  if(popup){popup.opener=null;popup.document.body.textContent='Verificando acesso…'}
+
   const u=qs('loginUser').value.trim(),p=qs('loginPass').value;
   qs('loginError').textContent='Entrando...';
   try{
@@ -1856,9 +1873,20 @@ async function authenticateEditor(){
     if(!user) throw new Error('Sessão não criada');
     cloudUser=user;
     cloudAuthToken=session?.session?.token||session?.token||null;
+    if(destination){
+      const client=await getNeonAuthTokenClient();
+      const token=cloudAuthToken?.split('.').length===3?cloudAuthToken:await client.getJWTToken(false);
+      if(!token)throw Error('Sessão indisponível. Entre novamente.');
+      const result=await fetch('/api/airbnb-dashboard',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({sheet:destination})});
+      if(!result.ok)throw Error('Não foi possível autorizar a planilha. Confira seu acesso.');
+      const {url}=await result.json();
+      if(!url?.startsWith('https://docs.google.com/spreadsheets/d/'))throw Error('Planilha indisponível.');
+      if(!qs('loginModal').classList.contains('open')||sheetTarget!==destination){popup?.close();return}
+      qs('loginModal').classList.remove('open');updateLoggedUser();
+      if(popup&&!popup.closed)popup.location.replace(url);else location.assign(url);
+      return;
+    }
     await loadCloudOverrides(false);renderAll();
-
-
     updateLoggedUser();
     qs('loginModal').classList.remove('open');
     const period=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',year:'numeric',month:'numeric'}).formatToParts(new Date());
@@ -1885,11 +1913,12 @@ async function authenticateEditor(){
     }
     qs('editModal').classList.add('open');
   }catch(e){
+    popup?.close();
     const detail=e?.message?String(e.message):'Falha ao autenticar';
     qs('loginError').textContent=e?.status?('Falha no Neon Auth ('+e.status+'): '+detail):detail;
     console.error('Neon Auth login error:',e);
     qs('loginPass').focus();
-  }
+  }finally{qs('loginBtn').disabled=false}
 }
 function refreshEditorSession(){
   return neonAuthRequest('get-session',{method:'GET'}).then(session=>{
@@ -2102,7 +2131,7 @@ qs('compareBtn').addEventListener('click',()=>{
   if(compareMode)qs('viewSelect').value='monthly';
   syncYearSelectorForView();syncMonthPickerUI();renderAll();
 });
-qs('editModalClose').addEventListener('click',()=>qs('editModal').classList.remove('open'));qs('editBtn').addEventListener('click',openEditor);qs('logoutBtn').addEventListener('click',logoutEditor);qs('forgotPassBtn').addEventListener('click',resetNeonPassword);qs('saveNewPasswordBtn').addEventListener('click',saveRecoveredPassword);qs('toggleNewPassword').addEventListener('click',()=>{const i=qs('newPassword'),b=qs('toggleNewPassword');i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁':'🙈'});qs('loginForm').addEventListener('submit',e=>{e.preventDefault();authenticateEditor()});qs('cancelLoginBtn').addEventListener('click',()=>qs('loginModal').classList.remove('open'));qs('loginModal').addEventListener('click',e=>{if(e.target===qs('loginModal'))qs('loginModal').classList.remove('open')});qs('loginPass').addEventListener('keydown',e=>{if(e.key==='Enter')authenticateEditor()});qs('loginUser').addEventListener('keydown',e=>{if(e.key==='Enter')qs('loginPass').focus()});qs('togglePass').addEventListener('click',()=>{const i=qs('loginPass'),b=qs('togglePass');i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁':'🙈'});qs('cancelEditBtn').addEventListener('click',()=>qs('editModal').classList.remove('open'));
+qs('editModalClose').addEventListener('click',()=>qs('editModal').classList.remove('open'));qs('editBtn').addEventListener('click',openEditor);qs('logoutBtn').addEventListener('click',logoutEditor);qs('forgotPassBtn').addEventListener('click',resetNeonPassword);qs('saveNewPasswordBtn').addEventListener('click',saveRecoveredPassword);qs('toggleNewPassword').addEventListener('click',()=>{const i=qs('newPassword'),b=qs('toggleNewPassword');i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁':'🙈'});qs('loginForm').addEventListener('submit',e=>{e.preventDefault();authenticateEditor()});qs('cancelLoginBtn').addEventListener('click',()=>qs('loginModal').classList.remove('open'));qs('loginModal').addEventListener('click',e=>{if(e.target===qs('loginModal'))qs('loginModal').classList.remove('open')});qs('togglePass').addEventListener('click',()=>{const i=qs('loginPass'),b=qs('togglePass');i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'👁':'🙈'});qs('cancelEditBtn').addEventListener('click',()=>qs('editModal').classList.remove('open'));
 // O editor permanece aberto até o usuário fechá-lo explicitamente pelo botão Fechar, Cancelar ou Sair. Cliques fora da janela não a fecham.
 ['editYear','editMonth','editType','editCategory'].forEach(id=>{const el=qs(id);if(el)el.addEventListener('change',id==='editType'?updateEditorMode:(e)=>{syncEditValue();syncFixedTotalPreview()})});
 ['yearSelect','monthSelect','monthStartSelect','monthEndSelect','viewSelect'].forEach(id=>qs(id).addEventListener('change',()=>{
@@ -2378,56 +2407,13 @@ startDashboard();
 
 
 <style>
-.nav:has(.sheet-link){flex-wrap:wrap}
-.sheet-link,#sheet-access button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 13px;cursor:pointer;font:inherit;font-weight:750;font-size:14px;border-radius:11px;border:1px solid var(--line)}
-.sheet-link{background:#dff8ed;color:#006b4c;border-color:#98dcc4;white-space:nowrap}
+.topbar .actions .sheet-actions{display:grid;grid-column:1/3;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.topbar .sheet-actions .sheet-link{width:100%;padding-inline:2px;min-width:0}
+@media(max-width:650px){.topbar .actions .sheet-actions{grid-column:1/-1}}
+@media print{.topbar .actions .sheet-actions{display:none!important}}
+.sheet-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 13px;cursor:pointer;font:inherit;font-weight:750;font-size:14px;border-radius:11px;background:#dff8ed;color:#006b4c;border:1px solid #98dcc4;white-space:nowrap}
 .sheet-link:hover{background:#c4f3df}
-#sheet-access{width:min(420px,94vw);border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);padding:25px;box-shadow:var(--shadow)}
-#sheet-access::backdrop{background:#10234185;backdrop-filter:blur(3px)}
-#sheet-access h2{margin:12px 0 5px;font-size:22px}
-#sheet-access p{font-size:14px;color:var(--muted);margin:6px 0 18px}
-#sheet-access label{font-weight:bold;font-size:13px}
-#sheet-pin{padding:12px;border-radius:11px;display:block;width:100%;margin:6px 0 10px;font-size:17px;color:var(--ink);background:var(--bg);border:1px solid var(--line)}
-#sheet-error{font-size:14px;color:var(--red)}
-#sheet-access button{background:var(--bg);color:var(--ink)}
-#sheet-access button[type=submit]{background:#235eed;color:white;flex:1}
-@media print{.sheet-link,#sheet-access{display:none!important}}
+@media print{.sheet-link{display:none!important}}
 </style>
-<dialog id="sheet-access" aria-labelledby="sheet-title"><form autocomplete="off">
-<div style="display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#def8ec;color:#047458"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg></div>
-<h2 id="sheet-title"></h2><p>A planilha <b id="sheet-name"></b> será aberta em uma nova aba do Google Sheets.</p>
-<label for="sheet-pin">Senha de acesso</label><input type="password" id="sheet-pin" required autocomplete="off" placeholder="Digite sua senha" autofocus>
-<div role="alert" id="sheet-error"></div><div style="display:flex;gap:10px;margin-top:18px"><button type="button">Cancelar</button><button type="submit">Abrir planilha ↗</button></div>
-</form></dialog>
-<script>
-(()=>{
-const get=id=>document.getElementById('sheet-'+id),dialog=get('access'),pin=get('pin'),error=get('error'),submit=dialog.querySelector('[type=submit]');
-let key,request;
-for(const button of document.querySelectorAll('.sheet-link'))button.onclick=()=>{
- key=button.dataset.sheet;
- get('title').textContent=key==='porta'?'Acessar Porta':'Acessar reservas';
- get('name').textContent=key==='porta'?'Controle porta':'Reservas_2026';
- pin.value='';error.textContent='';dialog.showModal();pin.focus()
-};
-dialog.querySelector('button').onclick=()=>dialog.close();
-dialog.onclose=()=>{pin.value='';request?.abort()};
-dialog.querySelector('form').onsubmit=async e=>{
- e.preventDefault();if(submit.disabled)return;
- const tab=window.open('about:blank','_blank');
- if(tab){tab.opener=null;tab.document.title='Verificando acesso';tab.document.body.textContent='Verificando acesso…'}
- const body=JSON.stringify({key,pin:pin.value});pin.value='';submit.disabled=true;error.textContent='';
- request=new AbortController();
- try{
- const res=await fetch('/api/planilhas',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:request.signal,cache:'no-store'});
- if(!res.ok)throw new Error(String(res.status));
- const {url}=await res.json();
- if(!url.startsWith('https://docs.google.com/spreadsheets/d/')||!dialog.open)throw Error();
- if(tab&&!tab.closed)tab.location.replace(url);else location.assign(url);
- dialog.close()
- }catch(err){
- tab?.close();if(dialog.open){error.textContent=['400','401'].includes(err.message)?'Senha incorreta. Tente novamente.':err.message==='429'?'Limite de tentativas atingido. Tente novamente em 15 minutos.':'Não foi possível verificar o acesso. Tente novamente.';pin.focus()}
- }finally{submit.disabled=false;request=null}
-}
-})();
-</script>
+
 </body></html>

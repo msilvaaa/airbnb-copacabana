@@ -145,6 +145,13 @@ module.exports = async function handler(req, res) {
     body = body || {};
 
     if (req.method === "POST") {
+      if (body.sheet) {
+        if (!['reservas','porta'].includes(body.sheet)) return setJson(res,400,{error:'Planilha inválida'});
+        const cfg=JSON.parse(process.env.PRIVATE_SHEET_ACCESS||'{}');
+        const id=cfg[body.sheet];
+        if (!id) return setJson(res,503,{error:'Planilha indisponível'});
+        return setJson(res,200,{url:'https://docs.google.com/spreadsheets/d/'+id+'/edit?gid=0#gid=0'});
+      }
       if (body.editorState && typeof body.editorState === "object") {
         const state=body.editorState;
         await sql`
