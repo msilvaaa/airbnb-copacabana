@@ -541,6 +541,10 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 @media print{#pj-bars>div{min-width:0}#pj-bars{overflow:visible}}
 </style>
 <div class="card"><div class="card-title">Alertas do período</div><div id="pj-alerts" role="status"></div></div>
+<div class="card"><div class="card-title">Sazonalidade da receita</div>
+
+<div id="pj-key"><span class="pj-good">Bom · mais de 10% acima</span><span class="pj-mid">Regular · até 10% de variação</span><span class="pj-low">Ruim · mais de 10% abaixo</span></div>
+<div id="pj-map"></div><div id="pj-amount" aria-live="polite">Selecione um mês para ver a receita exata.</div></div>
 <div class="card"><div class="card-title" id="pj-heading">Projeção de receita</div>
 <div id="pj-options">
 <fieldset><legend>Período a partir de janeiro</legend><div id="pj-period"><button type="button" value="3">3 meses</button><button type="button" value="6">6 meses</button><button type="button" value="12" aria-pressed="true">12 meses</button></div></fieldset>
@@ -560,10 +564,6 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 <label>Próxima prestação<input id="pj-start" type="month" min="1900-01" max="9900-12"></label></div>
 <p class="card-sub" id="pj-origin"></p><button type="button" id="pj-use" hidden>Voltar aos dados do financiamento</button>
 <div id="pj-results" role="status"></div><div class="card-sub">Estimativa com prestação constante e redução de prazo, sem correção monetária, tarifas ou seguros. Valores da simulação são descartados ao recarregar.</div></div>
-<div class="card"><div class="card-title">Sazonalidade da receita</div>
-
-<div id="pj-key"><span class="pj-good">Bom · mais de 10% acima</span><span class="pj-mid">Regular · até 10% de variação</span><span class="pj-low">Ruim · mais de 10% abaixo</span></div>
-<div id="pj-map"></div><div id="pj-amount" aria-live="polite">Selecione um mês para ver a receita exata.</div></div>
 </section>
 <section id="tab-data" class="hidden"><div class="card"><div class="card-head"><div><div class="card-title">Dados mensais</div><div class="card-sub">Valores atuais, incluindo lançamentos futuros salvos</div></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Mês</th><th>Receita</th><th>Custos fixos</th><th>Manutenção</th><th>Taxa de limpeza</th><th>Custos totais</th><th>Balanço</th><th>Margem</th></tr></thead><tbody id="dataBody"></tbody></table></div><div class="footer" id="dataNote"></div></div></section>
 <div class="footer">Os dados originais vêm da planilha anexada. Alterações confirmadas em “Editar dados” ficam salvas no banco compartilhado.</div>
