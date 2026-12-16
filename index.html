@@ -517,6 +517,32 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 #pj-use{background:transparent;color:inherit;border:1px solid var(--line);padding:8px 12px;border-radius:10px;cursor:pointer;font:inherit;font-size:13px}
 @media print{#pj-map{overflow:visible}#pj-map table{min-width:0;border-spacing:2px}#pj-map :is(td,th){font-size:10px;padding:4px 1px}#pj-use{display:none}}
 </style>
+<style>
+#pj-options{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:end;margin:12px 0}
+#pj-options label,#pj-options legend{font-size:12px;font-weight:700;color:var(--muted)}
+#pj-options fieldset{padding:0;border:0;margin:0;min-width:0}
+#pj-options fieldset div{display:flex;gap:3px;background:var(--bg);border-radius:12px;padding:4px}
+#pj-options button,#pj-options input{color:inherit;background:var(--bg);border:0;border-radius:9px;padding:9px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#pj-options input{display:block;border:1px solid var(--line);max-width:145px;font-size:16px;margin-top:4px}
+#pj-options button[aria-pressed=true]{background:#2563eb;color:white}
+#pj-summary{display:flex;flex-wrap:wrap;gap:12px 40px;margin:20px 0}
+#pj-summary strong{display:block;font-size:22px}
+#pj-bars{display:flex;gap:8px;overflow:auto;padding:8px 0}
+#pj-bars>div{flex:1;min-width:72px;text-align:center;font-size:12px;font-weight:700}
+#pj-bars i{display:block;margin:5px auto;border-radius:6px 6px 0 0;width:65%;max-width:55px}
+#pj-alerts p{border-left:4px solid var(--orange);padding:9px 12px;background:var(--bg);border-radius:6px;font-size:14px;margin:9px 0 0}
+@media(max-width:540px){#pj-options button{padding:9px 5px;font-size:11px}#pj-options input{max-width:120px}}
+@media print{#pj-bars>div{min-width:0}#pj-bars{overflow:visible}}
+</style>
+<div class="card"><div class="card-title" id="pj-heading">Projeção de receita</div>
+<div id="pj-options">
+<fieldset><legend>Período a partir de janeiro</legend><div id="pj-period"><button type="button" value="3">3 meses</button><button type="button" value="6">6 meses</button><button type="button" value="12" aria-pressed="true">12 meses</button></div></fieldset>
+<fieldset><legend>Cenário de receita</legend><div id="pj-scenario"><button type="button" value="0.85">Conservador</button><button type="button" value="1" aria-pressed="true">Realista</button><button type="button" value="1.15">Otimista</button></div></fieldset>
+<label>Crescimento (%)<input id="pj-growth" type="number" min="-100" max="500" step="any" value="6"></label>
+<label>Meta de receita mensal (R$)<input id="pj-goal" inputmode="decimal" placeholder="Opcional"></label></div>
+<div id="pj-summary"></div><div id="pj-bars"></div>
+<div class="card-sub">Média de cada mês dos anos anteriores, ajustada pelo crescimento informado. Conservador reduz 15% e otimista acrescenta 15% sobre o cenário realista. Valores já lançados no ano projetado ficam fora da previsão.</div></div>
+<div class="card"><div class="card-title">Alertas do período</div><div id="pj-alerts" role="status"></div></div>
 <div class="card"><div class="card-title">Simulador de quitação</div>
 <div class="card-sub">Compare o prazo e os juros com e sem amortização extra mensal. A simulação não altera os lançamentos.</div>
 <div id="pj-fields">
@@ -1699,6 +1725,39 @@ function renderProjections(){
  const values=matrix.flat().filter(Number.isFinite),max=Math.max(1,...values);
  const means=Array.from({length:12},(_,i)=>{const vs=matrix.map(row=>row[i]).filter(Number.isFinite);return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null});
  const names='Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez'.split(' ');
+ const year=Number(now.slice(0,4))+1;
+ function forecast(){
+ const n=Number(field('period').querySelector('[aria-pressed=true]').value),factor=Number(field('scenario').querySelector('[aria-pressed=true]').value);
+ const growth=field('growth').valueAsNumber,goal=field('goal').value.trim()?parse('goal'):null;
+ const events=[],hist=matrix.filter((_,i)=>Number(ys[i])<year);
+ field('heading').textContent='Projeção de receita · Jan a '+names[n-1]+' de '+year;
+ field('bars').replaceChildren();field('summary').replaceChildren();
+ if(!Number.isFinite(growth)||growth< -100||growth>500||goal!==null&&(!Number.isFinite(goal)||goal<0)){field('alerts').textContent='Confira a meta e o crescimento (de −100% a 500%).';return}
+ const samples=names.slice(0,n).map((_,i)=>hist.map(row=>row[i]).filter(Number.isFinite));
+ const projected=samples.map(v=>v.length?Math.round(v.reduce((s,x)=>s+x,0)/v.length*(1+growth/100)*factor*100)/100:null);
+ const valid=projected.filter(Number.isFinite),total=valid.reduce((s,x)=>s+x,0),peak=Math.max(1,...valid);
+ const list=test=>names.slice(0,n).filter((_,i)=>test(projected[i],i)).join(', ');
+ const missing=list(v=>v===null),below=list(v=>v!==null&&v<goal),thin=list((v,i)=>samples[i].length===1);
+ const pending=samples.reduce((a,s)=>a+hist.length-s.length,0);
+ const prev=matrix[ys.indexOf(String(year-1))]||[];
+ const weaker=list((v,i)=>v!==null&&Number.isFinite(prev[i])&&v<prev[i]);
+ const metric=(label,value)=>'<div><div class="card-sub">'+label+'</div><strong>'+value+'</strong></div>';
+ field('summary').innerHTML=metric(missing?'Receita parcial':'Receita projetada',valid.length?brl(total):'Pendente')+metric('Média mensal',valid.length?brl(total/valid.length):'Pendente')+metric('Meses com histórico',valid.length+' de '+n)+(goal>0&&!missing?metric('Meta projetada',(total/goal/n*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%'):'');
+ field('bars').innerHTML=projected.map((v,i)=>'<div><div style="height:120px;display:flex;align-items:end"><i style="height:'+(v===null?0:Math.max(0,v/peak*110))+'px;background:'+(goal>0&&v<goal?'#ea820c':'#2864ee')+'"></i></div>'+names[i]+'<br>'+(v===null?'Pendente':brl(v))+'</div>').join('');
+ if(missing)events.push('Sem histórico para projetar '+missing+'.');
+ if(thin)events.push('Apenas um ano de referência para '+thin+'.');
+ if(goal>0&&valid.length)events.push(below?'Receita abaixo da meta em '+below+'.':'Todos os meses calculados atingem a meta informada.');
+ if(weaker)events.push('Previsão abaixo da receita registrada em '+(year-1)+' para '+weaker+'.');
+ if(pending)events.push('Meses pendentes excluídos do cálculo histórico deste período — '+pending+'.');
+ if(valid.length){const low=Math.min(...valid);events.push('Menor receita prevista em '+list(v=>v===low)+' — '+brl(low)+'.')}
+ field('alerts').innerHTML=events.map(t=>'<p>'+t+'</p>').join('')
+ }
+ for(const id of ['period','scenario'])field(id).onclick=e=>{
+ if(e.target.tagName!=='BUTTON')return;
+ for(const b of field(id).querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===e.target));
+ forecast()
+ };
+ field('options').oninput=forecast;forecast();
  field('amount').textContent='Selecione um mês para ver a receita exata.';
  field('map').innerHTML='<table aria-label="Receita mensal em milhares de reais"><thead><tr><th>Ano</th>'+names.map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>'+[...matrix,means].map((row,j)=>'<tr><th>'+(ys[j]||'Média')+'</th>'+row.map((v,i)=>{
  if(!Number.isFinite(v))return '<td style="background:var(--bg);font-size:11px">Pendente</td>';
