@@ -1548,9 +1548,7 @@ function renderKpis(){
   qs('mainTitle').textContent=view==='monthly'?'Evolução mensal':'Evolução anual';
   qs('coverageBadge').textContent=periodLabel();
 
-  const revenueNote=selectedRevenuePoints.length>complete
-    ? fmt(revComplete)+' no balanço · '+fmt(rev-revComplete)+' com custos pendentes'
-    : 'total registrado no intervalo selecionado';
+  const revenueNote='total registrado no intervalo selecionado';
   const cats=categoryTotalsRange(y,p.start,p.end),largest=Object.entries(cats).sort((a,b)=>b[1]-a[1])[0];
   const financingSelectedYears=y==='all'?Object.keys(DATA.financing).filter(yy=>yy!=='2020'):[String(y)]; const financingSelectedValues=financingSelectedYears.flatMap(yy=>(DATA.financing[yy]||[]).slice(p.start,p.end+1).filter(v=>v!=null)); const financingSelectedTotal=financingSelectedValues.length?financingSelectedValues.reduce((a,b)=>a+b,0):null;
   qs('costKpis').innerHTML=[['Custos fixos',fmt(fix),''],['Manutenção',fmt(maint),''],['Taxa de limpeza',fmt(cleaningSelectedTotal),'ver detalhamento'],['Participação manutenção',pct((fix+maint)?maint/(fix+maint):null),''],['Maior categoria',largest?largest[0]:'Pendente',largest?fmt(largest[1]):'']].map(a=>'<div class="kpi"><div class="k-label">'+a[0]+'</div><div class="k-val">'+a[1]+'</div><div class="k-sub">'+a[2]+'</div></div>').join('');const cleaningKpi=qs('costKpis').children[2];if(cleaningKpi){cleaningKpi.classList.add('kpi-button');cleaningKpi.setAttribute('role','button');cleaningKpi.setAttribute('tabindex','0');cleaningKpi.id='cleaningKpiBtn';}
