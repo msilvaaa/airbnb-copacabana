@@ -1891,7 +1891,8 @@ async function authenticateEditor(){
       if(!qs('loginModal').classList.contains('open')||sheetTarget!==destination)return;
       qs('loginModal').classList.remove('open');updateLoggedUser();
       resetSheetLogin();
-      openSheetViewer(url,destination);
+      if(matchMedia('(max-width: 767px), (pointer: coarse) and (hover: none)').matches) openSheetViewer(url,destination);
+      else location.assign(url);
       return;
     }
     await loadCloudOverrides(false);renderAll();
