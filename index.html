@@ -2396,7 +2396,7 @@ startDashboard();
 <dialog id="sheet-access" aria-labelledby="sheet-title"><form autocomplete="off">
 <div style="display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#def8ec;color:#047458"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg></div>
 <h2 id="sheet-title"></h2><p>A planilha <b id="sheet-name"></b> será aberta em uma nova aba do Google Sheets.</p>
-<label for="sheet-pin">Senha de acesso</label><input type="password" id="sheet-pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off" placeholder="Digite 4 números" autofocus>
+<label for="sheet-pin">Senha de acesso</label><input type="password" id="sheet-pin" required autocomplete="off" placeholder="Digite sua senha" autofocus>
 <div role="alert" id="sheet-error"></div><div style="display:flex;gap:10px;margin-top:18px"><button type="button">Cancelar</button><button type="submit">Abrir planilha ↗</button></div>
 </form></dialog>
 <script>
@@ -2425,7 +2425,7 @@ dialog.querySelector('form').onsubmit=async e=>{
  if(tab&&!tab.closed)tab.location.replace(url);else location.assign(url);
  dialog.close()
  }catch(err){
- tab?.close();if(dialog.open){error.textContent=err.message==='401'?'Senha incorreta. Tente novamente.':err.message==='429'?'Limite de tentativas atingido. Tente novamente em 15 minutos.':'Não foi possível verificar o acesso. Tente novamente.';pin.focus()}
+ tab?.close();if(dialog.open){error.textContent=['400','401'].includes(err.message)?'Senha incorreta. Tente novamente.':err.message==='429'?'Limite de tentativas atingido. Tente novamente em 15 minutos.':'Não foi possível verificar o acesso. Tente novamente.';pin.focus()}
  }finally{submit.disabled=false;request=null}
 }
 })();
