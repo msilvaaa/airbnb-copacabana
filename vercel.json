@@ -18,10 +18,5 @@
         }
       ]
     }
-  ],
-  "functions": {
-    "api/ocupacao.py": {
-      "includeFiles": "{mercado.json,scripts/mercado.py}"
-    }
-  }
+  ]
 }
