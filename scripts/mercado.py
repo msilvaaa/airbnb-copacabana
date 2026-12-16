@@ -29,26 +29,72 @@ def air(db):
     days={d.decode():[closed[d],n] for d,n in sorted(total.items()) if n>100}
     if len(days)<30:raise ValueError('Calendário incompleto')
     db['air']=dict(date=date,days=days)
+def easter(year):
+    a=year%19
+    b,c=divmod(year,100)
+    h=(19*a+b-b//4-(b-(b+8)//25+1)//3+15)%30
+    k=(32+2*(b%4)+2*(c//4)-h-c%4)%7
+    month,day=divmod(h+k-7*((a+11*h+22*k)//451)+114,31)
+    return datetime.date(year,month,day+1)
+
+def holiday(title,published):
+    import unicodedata
+    text=unicodedata.normalize('NFKD',title.lower()).encode('ascii','ignore').decode()
+    if re.search(r'\b(encerrou|fechou|registrou|balanco|passado|teve)\b',text):return
+    year=published.year
+    rules=[
+        ('reveillon|ano novo','Réveillon',12,31),
+        ('natal','Natal',12,25),('sao sebastiao','São Sebastião',1,20),
+        ('tiradentes|21 de abril','Tiradentes',4,21),('sao jorge|23 de abril','São Jorge',4,23),
+        ('trabalhador|dia do trabalho|1 de maio','Dia do Trabalho',5,1),
+        ('independencia|7 de setembro','Independência',9,7),
+        ('aparecida|12 de outubro','Nossa Senhora Aparecida',10,12),
+        ('finados|2 de novembro','Finados',11,2),
+        ('proclamacao|15 de novembro','Proclamação da República',11,15),
+        ('consciencia negra|20 de novembro','Consciência Negra',11,20)]
+    events=[]
+    for pattern,label,month,day in rules:
+        if re.search(r'\b(?:'+pattern+r')\b',text):
+            events.append((label,datetime.date(year+int(month==1 and published.month==12),month,day)))
+    for pattern,label,offset in [('carnaval','Carnaval',-47),('pascoa|semana santa|sexta.feira santa','Semana Santa',-2),('corpus christi','Corpus Christi',60)]:
+        if re.search(pattern,text):
+            events.append((label,easter(year+int(published.month==12 and offset==-47))+datetime.timedelta(days=offset)))
+    if len(events)!=1:return
+    label,date=events[0]
+    if not 0<(date-published).days<=120:return
+    allowed={date.year}
+    if label=='Réveillon':allowed.add(date.year+1)
+    if any(int(y) not in allowed for y in re.findall(r'\b20\d\d\b',text)):return
+    return label,date
+
 def hotels(db):
-    root='https://sindhoteisrj.com.br/'
-    page=get(root+'?s=ocupacao').decode()
-    articles=re.findall(r"<article\b.*?</article>",page,re.S|re.I)
-    page=" ".join(articles) or page
-    urls=list(dict.fromkeys(re.findall(r'href="(https://sindhoteisrj\.com\.br/noticias/[a-z0-9-]+/?)"',page)))
-    if not urls:raise ValueError('Busca indisponível')
-    for url in urls[:8]:
-        page=get(url)
-        raw=page.decode()
-        dt=re.search(r'published_time" content="([0-9-]{10})',raw)
-        if not dt:continue
-        if dt[1]<=db.get('hotel',{}).get('date',''):break
-        body=html.unescape(re.sub('<[^>]*>',' ',raw))
+    today=datetime.datetime.now(rio).date()
+    page=get('https://sindhoteisrj.com.br/?s=ocupacao').decode()
+    articles=re.findall(r'<article\b.*?</article>',page,re.S|re.I)
+    if not articles:raise ValueError('Busca indisponível')
+    old=db.get('hotel',{})
+    options=[old] if old.get('eventDate','')>today.isoformat() else []
+    for article in articles:
+        link=re.search(r'href="(https://sindhoteisrj\.com\.br/noticias/[a-z0-9-]+/?)"',article)
+        stamp=re.search(r'datetime="([\d-]{10})',article)
+        if not link or not stamp:continue
+        published=datetime.date.fromisoformat(stamp[1])
+        if not 0<=(today-published).days<120:continue
+        url=link[1]
+        heading=re.search(r'<h[1-6]\b[^>]*>(.*?)</h[1-6]>',article,re.S)
+        title=html.unescape(re.sub('<[^>]+>',' ',heading[1])) if heading else url.split('/')[-1].replace('-',' ')
+        event=holiday(title,published)
+        if not event or event[1]<=today:continue
+        label,date=event
+        raw=get(url).decode()
+        content=re.search(r'<article\b.*?</article>',raw,re.S)
+        body=html.unescape(re.sub('<[^>]*>',' ',content[0] if content else raw))
         m=re.search(r'(Leme\s*(?:[/–-]|e)\s*Copacabana|Copacabana\s*(?:[/–-]|e)\s*Leme)(?:\s+a\s+|[\s:(–-]*)(\d{1,3}(?:[.,]\d+)?)\s*%',body,re.I)
         if m and float(m[2].replace(',','.'))<=100:
-            db['hotel']=dict(date=dt[1],url=url,pct=m[2],title=html.unescape(re.search('<title>(.*?)</title>',raw,re.S)[1]).split(' - HotéisRIO')[0])
-            if url.endswith('/hoteis-do-rio-tem-7993-de-ocupacao-a-15-dias-do-reveillon'):
-                db['hotel']['title']='Prévia do Réveillon 2026/2027 · Copacabana e Leme'
-            break
+            period=f'{date.year}/{date.year+1}' if label=='Réveillon' else date.strftime('%d/%m/%Y')
+            options.append(dict(date=stamp[1],eventDate=date.isoformat(),url=url,pct=m[2],title=f'Prévia de {label} · {period} · Copacabana e Leme'))
+    db['hotel']=min(reversed(options),key=lambda h:(h['eventDate'],-int(h['date'].replace('-','')))) if options else dict(date='',eventDate='',url='',pct='',title='Aguardando pesquisa para um feriado futuro.')
+
 def update(db):
     def check(task):
         name,run=task
