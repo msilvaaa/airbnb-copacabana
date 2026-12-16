@@ -540,7 +540,7 @@ body.dark #tab-market .closed{color:#ff9191}
 <section id="tab-costs" class="hidden"><div class="kpis" id="costKpis"></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title">Custos fixos</div><div class="card-sub">Somatório mensal registrado</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="fixedMonthlyChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Categorias de custo</div><div class="card-sub">Peso das categorias disponíveis</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="fixedCategoryChart"></div></div></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title">Taxa de limpeza</div><div class="card-sub">Gráfico respeitando a seleção de mês e ano</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="cleaningChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Custos fixos + Manutenção + Taxa de limpeza</div><div class="card-sub">Comparação mensal ou anual</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="costCompareChart"></div></div></div></section>
 <section id="tab-finance" class="hidden"><div class="kpis" id="financeKpis"></div><div class="grid finance-single-chart"><div class="card"><div class="card-head"><div><div class="card-title" id="finChartTitle">Financiamento</div><div class="card-sub" id="finChartSub">Parcelas registradas</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="finMonthlyChart"></div></div></div><div class="notice">A parcela do financiamento entra uma única vez nos custos fixos. A aba Financiamento mostra o detalhamento da mesma parcela, sem duplicar o item “Apartamento”.</div></section>
 <section id="tab-data" class="hidden"><div class="card"><div class="card-head"><div><div class="card-title">Dados mensais</div><div class="card-sub">Valores atuais, incluindo lançamentos futuros salvos</div></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Mês</th><th>Receita</th><th>Custos fixos</th><th>Manutenção</th><th>Taxa de limpeza</th><th>Custos totais</th><th>Balanço</th><th>Margem</th></tr></thead><tbody id="dataBody"></tbody></table></div><div class="footer" id="dataNote"></div></div></section>
-<div class="footer">Os dados originais vêm da planilha anexada. Alterações feitas pelo botão “Editar dados” ficam salvas neste navegador.</div>
+<div class="footer">Os dados originais vêm da planilha anexada. Alterações confirmadas em “Editar dados” ficam salvas no banco compartilhado.</div>
 </div>
 
 <div class="chart-modal" id="chartModal" aria-hidden="true">
@@ -707,13 +707,21 @@ async function liveRatingRequest(method='GET',ratingCounts){
   if(!response.ok) throw new Error(payload?.error||('HTTP '+response.status));
   return payload;
 }
-let financeRevision=0;
+let financeRevision=0, versions=new Map(), writing=false, editorDirty=false, editBase='', activeGraph=null;
+function versionKey(t,y,m,c=''){return JSON.stringify([t,+y,+m,c])}
+function fieldVersion(){
+ const t=qs('editType').value,y=qs('editYear').value,m=qs('editMonth').value,c=t==='fixedCategory'?qs('editCategory').value:'';
+ if(t==='rating')return JSON.stringify(getRatingCounts());
+ return JSON.stringify([versionKey(t,y,m,c),versions.get(versionKey(t,y,m,c))||'0',
+ t==='fixedCategory'?categoryValue(y,m,c):DATA[t]?.[y]?.[m]]);
+}
 async function loadSharedDashboardData(){
   const revision=++financeRevision;
   const payload=await apiRequest('GET',undefined,true);
   if(revision!==financeRevision)return null;
   if(!Array.isArray(payload.rows))throw Error('Resposta financeira inválida');
   const data=payload.rows;
+  versions=new Map(data.map(r=>[versionKey(r.tipo,r.ano,r.mes,r.categoria||''),String(r.id)]));
     const o={};
     const legacyCleaning={};
     data.forEach(row=>{
@@ -742,7 +750,8 @@ async function loadSharedDashboardData(){
     Object.entries(legacyCleaning).forEach(([y,months])=>Object.entries(months).forEach(([m,v])=>{
       if(o.cleaning?.[y]?.[m]==null){o.cleaning=o.cleaning||{};o.cleaning[y]=o.cleaning[y]||{};o.cleaning[y][m]=v;}
     }));
-    cloudOverrides=o;cloudReady=true;saveCloudSnapshot();return o;
+    if(o.rating && [1,2,3,4,5].every(s=>Number.isInteger(o.rating[s])&&o.rating[s]>=0))currentRating={...o.rating};
+    cloudOverrides=o;cloudReady=true;return o;
 }
 async function syncLiveRating(prefetched){
   // A nota compartilhada no Neon é sempre a fonte oficial.
@@ -785,7 +794,7 @@ function legacyOverrides(){try{return JSON.parse(localStorage.getItem(STORAGE_KE
 async function writeCloudRow(user,ano,mes,tipo,categoria,valor){
   financeRevision++;
   if(!cloudUser) throw new Error('not_authenticated');
-  const payload=await apiRequest('POST',{ano,mes,valor,tipo,categoria:categoria||''});
+  const payload=await apiRequest('POST',{ano,mes,valor,tipo,categoria:categoria||'',expectedId:versions.get(versionKey(tipo,ano,mes,categoria||''))||'0'});
   if(!payload?.row || Number(payload.row.valor)!==Number(valor)){
     throw new Error('Neon não confirmou o valor gravado.');
   }
@@ -881,7 +890,7 @@ function yearsFrom(d){return [...new Set([...(d.years||[]).map(String),...Object
 function canonicalCategoryName(name){const n=String(name||'').trim().replace(/\s+/g,' ').toLowerCase();if(['claro','claro / net','claro/net','claronet','net','vivo','vivo / claro','vivo/claro','claro / vivo','claro/vivo','internet'].includes(n))return 'Internet';return String(name||'').trim()}
 function normalizeFixedCategories(d){const out={};Object.entries(d.fixedCategories||{}).forEach(([y,arr])=>{const merged=[];(arr||[]).forEach(c=>{const name=canonicalCategoryName(c.name);let target=merged.find(x=>x.name===name);if(!target){target={name,values:Array(12).fill(null)};merged.push(target)};(c.values||[]).forEach((v,i)=>{if(v!=null){target.values[i]=(target.values[i]==null?0:target.values[i])+v}})});out[y]=merged});d.fixedCategories=out;return d}
 const normalizeCategoryName=n=>{const x=String(n||'').trim().toLowerCase().replace(/\s+/g,'');if(['claro','claro/net','claronet','net','vivo','vivo/claro','claro/vivo','internet'].includes(x))return 'Internet';if(['limpeza','taxadelimpeza'].includes(x))return 'Taxa de limpeza';return String(n||'').trim()};
-function loadMergedData(){const d=clone(BASE_DATA),o=loadOverrides();['revenue','fixed','maintenance','cleaning','financing'].forEach(t=>{d[t]=d[t]||{};Object.entries(o[t]||{}).filter(([y])=>y!=='2020').forEach(([y,vals])=>{if(!d[t][y])d[t][y]=Array(12).fill(null);Object.entries(vals||{}).forEach(([m,v])=>d[t][y][Number(m)]=v)})});d.fixedCategories=d.fixedCategories||{};Object.entries(d.cleaning||{}).forEach(([y,vals])=>{d.fixed[y]=d.fixed[y]||Array(12).fill(null);d.fixedCategories[y]=d.fixedCategories[y]||[];let cat=d.fixedCategories[y].find(x=>canonicalCategoryName(x.name)==='Taxa de limpeza');if(!cat){cat={name:'Taxa de limpeza',values:Array(12).fill(null)};d.fixedCategories[y].push(cat)};(vals||[]).forEach((v,i)=>{if(v!=null){cat.values[i]=v;d.fixed[y][i]=(d.fixed[y][i]??0)+v}})});Object.entries(o.fixedCategory||{}).forEach(([y,cats])=>{d.fixedCategories[y]=d.fixedCategories[y]||[];Object.entries(cats||{}).forEach(([rawName,vals])=>{const name=normalizeCategoryName(rawName);let c=d.fixedCategories[y].find(x=>normalizeCategoryName(x.name)===name);if(!c){c={name,values:Array(12).fill(null)};d.fixedCategories[y].push(c)};Object.entries(vals||{}).forEach(([m,v])=>{c.values[Number(m)]=Number(v)})})});normalizeFixedCategories(d);
+function loadMergedData(){const d=clone(BASE_DATA),o=loadOverrides();['revenue','fixed','maintenance','cleaning','financing'].forEach(t=>{d[t]=d[t]||{};Object.entries(o[t]||{}).filter(([y])=>y!=='2020').forEach(([y,vals])=>{if(!d[t][y])d[t][y]=Array(12).fill(null);Object.entries(vals||{}).forEach(([m,v])=>d[t][y][Number(m)]=v)})});d.fixedCategories=d.fixedCategories||{};Object.entries(d.cleaning||{}).forEach(([y,vals])=>{d.fixed[y]=d.fixed[y]||Array(12).fill(null);d.fixedCategories[y]=d.fixedCategories[y]||[];let cat=d.fixedCategories[y].find(x=>canonicalCategoryName(x.name)==='Taxa de limpeza');if(!cat){cat={name:'Taxa de limpeza',values:Array(12).fill(null)};d.fixedCategories[y].push(cat)};(vals||[]).forEach((v,i)=>{if(v!=null){cat.values[i]=v}})});Object.entries(o.fixedCategory||{}).forEach(([y,cats])=>{d.fixedCategories[y]=d.fixedCategories[y]||[];Object.entries(cats||{}).forEach(([rawName,vals])=>{const name=normalizeCategoryName(rawName);let c=d.fixedCategories[y].find(x=>normalizeCategoryName(x.name)===name);if(!c){c={name,values:Array(12).fill(null)};d.fixedCategories[y].push(c)};Object.entries(vals||{}).forEach(([m,v])=>{c.values[Number(m)]=Number(v)})})});normalizeFixedCategories(d);
 
 // REGRA ÚNICA: Custos fixos = composição fixa + financiamento.
 // A taxa de limpeza e a manutenção são calculadas separadamente.
@@ -908,7 +917,10 @@ Object.entries(d.fixedCategories||{}).forEach(([y,cats])=>{
       total+=Number(installment);
       has=true;
     }
-    if(has)d.fixed[y][i]=total;
+    const manual=Number(versions.get(versionKey('fixed',y,i))||0);
+    const composition=Math.max(Number(versions.get(versionKey('financing',y,i))||0),...cats.map(c=>Number(versions.get(versionKey('fixedCategory',y,i,c.name))||0)));
+    if(manual>composition)d.fixed[y][i]=o.fixed[y][i];
+    else if(has)d.fixed[y][i]=total;
   }
 });
 
@@ -1091,7 +1103,7 @@ async function resetOverrides(){
   }catch(error){console.error(error);return false}
 }
 function hasCompleteFixedComponents(y,i){y=String(y);const cats=DATA.fixedCategories?.[y]||[],value=name=>cats.find(c=>canonicalCategoryName(c.name)===name)?.values?.[i],valid=v=>v!=null&&Number.isFinite(Number(v));const core=['IPTU','Condomínio','Internet','Light'].every(name=>valid(value(name)));const installment=DATA.financing?.[y]?.[i],apartment=value('Apartamento');return core&&(valid(installment)||valid(apartment))}
-function getMonthData(y,i){y=String(y);const r=DATA.revenue[y]?.[i]??null,f=DATA.fixed[y]?.[i]??null,m=DATA.maintenance[y]?.[i]??null,cl=DATA.cleaning?.[y]?.[i]??null,fixedSemLimpeza=f==null?null:f-(cl??0),total=f==null?null:f+(m??0)+(cl??0),complete=r!=null&&total!=null,result=complete?r-total:null;return {r,f,m,cl,fixedSemLimpeza,total,result,complete,margin:r!=null&&result!=null&&r!==0?result/r:null}}
+function getMonthData(y,i){y=String(y);const r=DATA.revenue[y]?.[i]??null,f=DATA.fixed[y]?.[i]??null,m=DATA.maintenance[y]?.[i]??null,cl=DATA.cleaning?.[y]?.[i]??null,fixedSemLimpeza=f,total=f==null?null:f+(m??0)+(cl??0),complete=r!=null&&total!=null,result=complete?r-total:null;return {r,f,m,cl,fixedSemLimpeza,total,result,complete,margin:r!=null&&result!=null&&r!==0?result/r:null}}
 function annualStats(y){const ys=y==='all'?years:[String(y)];let rev=0,fix=0,maint=0,balance=0,bn=0;ys.forEach(yr=>{for(let i=0;i<12;i++){const d=getMonthData(yr,i);if(d.r!=null)rev+=d.r;if(d.f!=null)fix+=d.f;if(d.m!=null)maint+=d.m;if(d.result!=null){balance+=d.result;bn++}}});return {rev,fix,maint,balance,margin:rev?balance/rev:null,bn}}
 function financingTotal(y){const ys=y==='all'?Object.keys(DATA.financing):[String(y)];return ys.reduce((s,yr)=>s+(DATA.financing[yr]||[]).filter(v=>v!=null).reduce((a,b)=>a+b,0),0)}function financingAvg(y){const ys=y==='all'?Object.keys(DATA.financing):[String(y)];const a=ys.flatMap(yr=>(DATA.financing[yr]||[]).filter(v=>v!=null));return a.length?a.reduce((x,z)=>x+z,0)/a.length:null}function financingMonths(y){const ys=y==='all'?Object.keys(DATA.financing):[String(y)];return ys.reduce((n,yr)=>n+(DATA.financing[yr]||[]).filter(v=>v!=null&&v>0).length,0)}
 function coverage(y){if(y==='all')return 'Histórico';const a=(DATA.revenue[String(y)]||[]).filter(v=>v!=null).length,b=Array.from({length:12},(_,i)=>getMonthData(y,i).result!=null).filter(Boolean).length;return String(y)==='2027'?a+' mês(es) de receita':b+'/12 meses com balanço'}
@@ -1112,6 +1124,7 @@ function chartStats(values){
   return {total:a.reduce((x,y)=>x+y,0),avg:a.reduce((x,y)=>x+y,0)/a.length,min:Math.min(...a),max:Math.max(...a)};
 }
 function openChartModal(el){
+  activeGraph=el;
   const meta=CHART_META.get(el); if(!meta)return;
   const modal=qs('chartModal'),visual=qs('chartModalVisual'),details=qs('chartDetails');
   qs('chartModalTitle').textContent=meta.title||'Gráfico ampliado';
@@ -1239,7 +1252,7 @@ function openChartModal(el){
   document.body.style.overflow='hidden';
 }
 
-function closeChartModal(){
+function closeChartModal(){activeGraph=null;
   document.body.classList.remove('chart-modal-tooltip');
   hideTip();
   qs('chartModal').classList.remove('open');
@@ -1254,7 +1267,7 @@ function printChartModal(){
   setTimeout(()=>window.print(),80);
 }
 function lineChart(el,labels,series){const svg=svgBase(el),th=theme(),W=760,H=300,p={l:90,r:18,t:18,b:40},iw=W-p.l-p.r,ih=H-p.t-p.b,vals=series.flatMap(s=>s.values.filter(v=>v!=null));if(!vals.length){el.innerHTML='<div class="empty">Sem dados suficientes para este gráfico.</div>';return}let min=Math.min(0,...vals),max=Math.max(0,...vals);if(max===min)max=min+1;const span=max-min;for(let g=0;g<=4;g++){const yy=p.t+ih*g/4;addLine(svg,p.l,yy,W-p.r,yy,th.line,1,'4 5');addText(svg,p.l-8,yy+4,moneyK(max-span*g/4),th.muted,12,'end')}const n=labels.length,x=i=>p.l+(n===1?iw/2:iw*i/(n-1)),y=v=>p.t+(max-v)/span*ih;const monthShort=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];const displayLabels=labels.length===12&&labels.every((lab,i)=>lab===BASE_DATA.months[i])?monthShort:labels;labels.forEach((lab,i)=>{if((window.innerWidth>650 ? n<=12 : true))addText(svg,x(i),H-16,displayLabels[i],th.muted,12)});series.forEach(s=>{const pts=s.values.map((v,i)=>v==null?null:[x(i),y(v),i,v]).filter(Boolean);if(!pts.length)return;let d='';pts.forEach((q,i)=>d+=(i?'L':'M')+q[0]+','+q[1]);const pth=svgEl('path',{d,fill:'none',stroke:s.color,'stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'});if(s.dash)pth.setAttribute('stroke-dasharray',s.dash);svg.appendChild(pth);pts.forEach(q=>{const c=svgEl('circle',{cx:q[0],cy:q[1],r:4.7,fill:s.color,stroke:th.card,'stroke-width':2});c.addEventListener('mousemove',e=>tip(e,'<b>'+labels[q[2]]+'</b><br>'+s.name+': '+fmt(q[3])));c.addEventListener('mouseleave',hideTip);svg.appendChild(c)})});rememberChart(el,el.closest('.card')?.querySelector('.card-title')?.textContent||'Gráfico',labels,series,'line')}
-function barChart(el,labels,values,opts={}){const compareLabels=compareMode&&labels.length<=2;const svg=svgBase(el),th=theme(),W=760,H=300,p={l:90,r:18,t:compareLabels?32:18,b:compareLabels?52:44},iw=W-p.l-p.r,ih=H-p.t-p.b,vals=values.filter(v=>v!=null);if(!vals.length){el.innerHTML='<div class="empty">Sem dados suficientes para este gráfico.</div>';return}if(compareLabels){const comparePoints=periodBounds().points;const y1=comparePoints[0]?.year||'';const y2=comparePoints[1]?.year||'';const legendStart=(W-140)/2;addText(svg,legendStart+18,10,y1,th.muted,11,'start','700');addText(svg,legendStart+88,10,y2,th.muted,11,'start','700');svg.appendChild(svgEl('rect',{x:legendStart+6,y:3,width:8,height:8,rx:2,fill:COLORS.blue}));svg.appendChild(svgEl('rect',{x:legendStart+76,y:3,width:8,height:8,rx:2,fill:COLORS.violet}))}const max=Math.max(0,...vals)*1.15||1;for(let g=0;g<=4;g++){const yy=p.t+ih*g/4;addLine(svg,p.l,yy,W-p.r,yy,th.line,1,'4 5');addText(svg,p.l-8,yy+4,moneyK(max-max*g/4),th.muted,12,'end')}const n=labels.length,slot=iw/n,bw=Math.max(10,slot*.58);labels.forEach((lab,i)=>{const v=values[i];if(v==null)return;const x=p.l+slot*i+(slot-bw)/2,h=Math.max(0,v)/max*ih,y=p.t+ih-h,barColor=compareLabels?(i===0?COLORS.blue:COLORS.violet):(opts.color||COLORS.blue),r=svgEl('rect',{x,y,width:bw,height:h,rx:7,fill:barColor});r.addEventListener('mousemove',e=>{const point=compareLabels?periodBounds().points[i]:null;tip(e,'<b>'+(point?(lab+'/'+point.year):lab)+'</b><br>'+fmt(v))});r.addEventListener('mouseleave',hideTip);svg.appendChild(r);if(el.id==='maintenanceChart'&&slot>=80&&(n===1||h<12)){addText(svg,x+bw/2,y-8,fmt(v),th.ink,13,'middle','700')}if((window.innerWidth>650 ? n<=12 : true)){const monthShort=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];const isMonthSeries=labels.length===12&&labels.every((label,index)=>label===BASE_DATA.months[index]);const shown=compareLabels?lab:(isMonthSeries?monthShort[i]:(opts.labelLimit&&lab.length>opts.labelLimit?lab.slice(0,opts.labelLimit-1)+'…':(lab.length>11?lab.slice(0,10)+'…':lab)));addText(svg,x+bw/2,H-(compareLabels?20:16),shown,th.muted,12,'middle',compareLabels?'600':'400');if(opts.labelFontSize&&opts.labelFontSize<12){const label=svg.lastElementChild,current=parseFloat(label.getAttribute('font-size'))||12;label.setAttribute('font-size',String(current*opts.labelFontSize/12))}}});rememberChart(el,el.closest('.card')?.querySelector('.card-title')?.textContent||'Gráfico',compareLabels?labels.map((lab,i)=>{const point=periodBounds().points[i];return point?lab+'/'+point.year:lab}):labels,[{name:opts.name||'Valor',values,color:opts.color||COLORS.blue}],'bar')}
+function barChart(el,labels,values,opts={}){const compareLabels=compareMode&&labels.length<=2;const svg=svgBase(el),th=theme(),W=760,H=300,p={l:90,r:18,t:compareLabels?32:18,b:compareLabels?52:44},iw=W-p.l-p.r,ih=H-p.t-p.b,vals=values.filter(v=>v!=null);if(!vals.length){el.innerHTML='<div class="empty">Sem dados suficientes para este gráfico.</div>';return}if(compareLabels){const comparePoints=periodBounds().points;const y1=comparePoints[0]?.year||'';const y2=comparePoints[1]?.year||'';const legendStart=(W-140)/2;addText(svg,legendStart+18,10,y1,th.muted,11,'start','700');addText(svg,legendStart+88,10,y2,th.muted,11,'start','700');svg.appendChild(svgEl('rect',{x:legendStart+6,y:3,width:8,height:8,rx:2,fill:COLORS.blue}));svg.appendChild(svgEl('rect',{x:legendStart+76,y:3,width:8,height:8,rx:2,fill:COLORS.violet}))}const max=Math.max(0,...vals)*1.15||1;for(let g=0;g<=4;g++){const yy=p.t+ih*g/4;addLine(svg,p.l,yy,W-p.r,yy,th.line,1,'4 5');addText(svg,p.l-8,yy+4,moneyK(max-max*g/4),th.muted,12,'end')}const n=labels.length,slot=iw/n,bw=Math.max(10,slot*.58);labels.forEach((lab,i)=>{const v=values[i];if(v==null)return;const x=p.l+slot*i+(slot-bw)/2,h=Math.max(0,v)/max*ih,y=p.t+ih-h,barColor=compareLabels?(i===0?COLORS.blue:COLORS.violet):(opts.color||COLORS.blue),r=svgEl('rect',{x,y,width:bw,height:h,rx:7,fill:barColor});r.addEventListener('mousemove',e=>{const point=compareLabels?periodBounds().points[i]:null;tip(e,'<b>'+(point?(lab+'/'+point.year):lab)+'</b><br>'+fmt(v))});r.addEventListener('mouseleave',hideTip);svg.appendChild(r);if((el.id==='maintenanceChart'||el.id==='cleaningChart')&&slot>=80&&(n===1||h<12)){addText(svg,x+bw/2,y-8,fmt(v),th.ink,13,'middle','700')}if((window.innerWidth>650 ? n<=12 : true)){const monthShort=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];const isMonthSeries=labels.length===12&&labels.every((label,index)=>label===BASE_DATA.months[index]);const shown=compareLabels?lab:(isMonthSeries?monthShort[i]:(opts.labelLimit&&lab.length>opts.labelLimit?lab.slice(0,opts.labelLimit-1)+'…':(lab.length>11?lab.slice(0,10)+'…':lab)));addText(svg,x+bw/2,H-(compareLabels?20:16),shown,th.muted,12,'middle',compareLabels?'600':'400');if(opts.labelFontSize&&opts.labelFontSize<12){const label=svg.lastElementChild,current=parseFloat(label.getAttribute('font-size'))||12;label.setAttribute('font-size',String(current*opts.labelFontSize/12))}}});rememberChart(el,el.closest('.card')?.querySelector('.card-title')?.textContent||'Gráfico',compareLabels?labels.map((lab,i)=>{const point=periodBounds().points[i];return point?lab+'/'+point.year:lab}):labels,[{name:opts.name||'Valor',values,color:opts.color||COLORS.blue}],'bar')}
 function groupedBar(el,labels,series){const svg=svgBase(el),th=theme(),W=760,H=300,p={l:90,r:18,t:34,b:44},iw=W-p.l-p.r,ih=H-p.t-p.b,all=series.flatMap(s=>s.values.filter(v=>v!=null));if(!all.length){el.innerHTML='<div class="empty">Sem dados suficientes.</div>';return}const max=Math.max(0,...all)*1.15||1;const compareByPeriod=compareMode&&periodBounds().points.length===2&&labels.length===2&&series.length>2&&!series.every(s=>/^20\\d{2}$/.test(s.name||''));const legendItems=compareByPeriod?periodBounds().points.map((pt,i)=>({name:String(pt.year),color:i===0?COLORS.blue:COLORS.violet})):series;const legendWidths=legendItems.map(s=>(s.name||'').length*7+58),legendTotal=legendWidths.reduce((a,b)=>a+b,0);let lx=Math.max(24,(W-legendTotal)/2);legendItems.forEach((s,i)=>{const w=legendWidths[i];svg.appendChild(svgEl('rect',{x:lx,y:8,width:9,height:9,rx:2,fill:s.color}));addText(svg,lx+15,16,s.name,th.muted,11,'start','700');lx+=w});for(let g=0;g<=4;g++){const yy=p.t+ih*g/4;addLine(svg,p.l,yy,W-p.r,yy,th.line,1,'4 5');addText(svg,p.l-8,yy+4,moneyK(max-max*g/4),th.muted,15,'end')}const n=labels.length,slot=iw/n,bw=Math.max(7,slot*.72/series.length);labels.forEach((lab,i)=>{series.forEach((s,j)=>{const v=s.values[i];if(v==null)return;const x=p.l+slot*i+slot*.14+j*bw,h=v/max*ih,y=p.t+ih-h,barColor=compareByPeriod?(i===0?COLORS.blue:COLORS.violet):s.color,r=svgEl('rect',{x,y,width:Math.max(3,bw-3),height:h,rx:5,fill:barColor});r.addEventListener('mousemove',e=>{const pt=compareMode?periodBounds().points[i]:null;tip(e,'<b>'+lab+(pt?'/'+pt.year:'')+'</b><br>'+s.name+': '+fmt(v))});r.addEventListener('mouseleave',hideTip);svg.appendChild(r)});if((window.innerWidth>650 ? n<=12 : true))addText(svg,p.l+slot*i+slot/2,H-16,(compareMode&&n<=2)?lab:(lab.length>11?lab.slice(0,10)+'…':lab),th.muted,12)});rememberChart(el,el.closest('.card')?.querySelector('.card-title')?.textContent||'Gráfico',labels.map((lab,i)=>{const pt=compareMode?periodBounds().points[i]:null;return pt?lab+'/'+pt.year:lab}),series,'grouped')}
 function donutChart(el,labels,values,colors){
   const svg=svgBase(el,460,270),cx=133,cy=135,R=130,r=97,total=values.filter(v=>v!=null&&v>0).reduce((a,b)=>a+b,0);
@@ -1570,7 +1583,7 @@ function renderOverview(){
     const yr=y==='all'?years[years.length-1]:String(y); const activePoints=compareMode?comparisonPoints():(y==='all'?p.points:p.points.filter(d=>d.year===String(y))); labels=activePoints.map(d=>compareMode?MONTHS[d.month]+'/'+d.year:MONTHS[d.month]);
     const rows=activePoints.map(d=>getMonthData(d.year,d.month));
     const suffix=compareMode?'':(' '+yr);
-    series=[{name:'Receita'+suffix,values:rows.map(d=>d.r),color:COLORS.blue},{name:'Custos fixos'+suffix,values:rows.map(d=>d.f),color:COLORS.lightRed},{name:'Manutenção'+suffix,values:rows.map(d=>d.m),color:COLORS.orange},{name:'Balanço'+suffix,values:rows.map(d=>d.result),color:COLORS.green}];
+    series=[{name:'Receita'+suffix,values:rows.map(d=>d.r),color:COLORS.blue},{name:'Custos fixos'+suffix,values:rows.map(d=>d.f),color:COLORS.lightRed},{name:'Manutenção'+suffix,values:rows.map(d=>d.m),color:COLORS.orange},{name:'Taxa de limpeza'+suffix,values:rows.map(d=>d.cl),color:COLORS.pink},{name:'Balanço'+suffix,values:rows.map(d=>d.result),color:COLORS.green}];
   }else{
     const ys=y==='all'?years:[String(y)]; labels=ys;
     series=[{name:'Receita',values:ys.map(yr=>periodStats(yr,p.start,p.end).rev),color:COLORS.blue},{name:'Custos fixos',values:ys.map(yr=>periodStats(yr,p.start,p.end).fix),color:COLORS.lightRed},{name:'Manutenção',values:ys.map(yr=>sumPeriodForYear(DATA.maintenance[yr],yr,p)),color:COLORS.orange},{name:'Taxa de limpeza',values:ys.map(yr=>sumPeriodForYear(DATA.cleaning?.[yr],yr,p)),color:COLORS.pink},{name:'Balanço',values:ys.map(yr=>periodStats(yr,p.start,p.end).balance),color:COLORS.green}];
@@ -1622,9 +1635,9 @@ function renderCosts(){const y=qs('yearSelect').value,p=periodBounds(),view=qs('
       {name:'Manutenção',values:activePoints.map(d=>DATA.maintenance[d.year]?.[d.month]??null),color:COLORS.orange},
       {name:'Taxa de limpeza',values:activePoints.map(d=>DATA.cleaning?.[d.year]?.[d.month]??null),color:COLORS.pink}
     ]);
-  } else{barChart(qs('fixedMonthlyChart'),ys,ys.map(yr=>sumPeriodForYear(DATA.fixed[yr],yr,p)),{color:COLORS.lightRed,name:'Custos fixos no período'});const cats=categoryTotalsRange(y,p.start,p.end),es=Object.entries(cats).sort((a,b)=>b[1]-a[1]);barChart(qs('fixedCategoryChart'),es.map(e=>e[0]),es.map(e=>e[1]),{color:COLORS.violet,name:'Custo no período',labelFontSize:10,labelLimit:8});groupedBar(qs('costCompareChart'),ys,[{name:'Custos fixos',values:ys.map(yr=>{const f=sumPeriodForYear(DATA.fixed[yr],yr,p),cl=sumPeriodForYear(DATA.cleaning?.[yr],yr,p);return f==null?null:f-(cl??0)}),color:COLORS.lightRed},{name:'Manutenção',values:ys.map(yr=>sumPeriodForYear(DATA.maintenance[yr],yr,p)),color:COLORS.orange},{name:'Taxa de limpeza',values:ys.map(yr=>sumPeriodForYear(DATA.cleaning?.[yr],yr,p)),color:COLORS.pink}]);}renderCleaningChart()}
+  } else{barChart(qs('fixedMonthlyChart'),ys,ys.map(yr=>sumPeriodForYear(DATA.fixed[yr],yr,p)),{color:COLORS.lightRed,name:'Custos fixos no período'});const cats=categoryTotalsRange(y,p.start,p.end),es=Object.entries(cats).sort((a,b)=>b[1]-a[1]);barChart(qs('fixedCategoryChart'),es.map(e=>e[0]),es.map(e=>e[1]),{color:COLORS.violet,name:'Custo no período',labelFontSize:10,labelLimit:8});groupedBar(qs('costCompareChart'),ys,[{name:'Custos fixos',values:ys.map(yr=>{const f=sumPeriodForYear(DATA.fixed[yr],yr,p),cl=sumPeriodForYear(DATA.cleaning?.[yr],yr,p);return f}),color:COLORS.lightRed},{name:'Manutenção',values:ys.map(yr=>sumPeriodForYear(DATA.maintenance[yr],yr,p)),color:COLORS.orange},{name:'Taxa de limpeza',values:ys.map(yr=>sumPeriodForYear(DATA.cleaning?.[yr],yr,p)),color:COLORS.pink}]);}renderCleaningChart()}
 function renderCleaning(){const y=qs('yearSelect').value,p=periodBounds(),view=qs('viewSelect').value,ys=years;const selected=y==='all'?ys:[String(y)];let total=0,count=0;selected.forEach(yr=>{const vals=DATA.cleaning?.[yr]||[];for(let i=p.start;i<=p.end;i++){const v=vals[i];if(v!=null&&Number.isFinite(v)){total+=v;count++}}});qs('cleaningKpis').innerHTML=[['Taxa de limpeza',fmt(total),'total do período'],['Lançamentos',count,'meses com valor registrado'],['Média',fmt(count?total/count:null),'por lançamento']].map(a=>'<div class="kpi"><div class="k-label">'+a[0]+'</div><div class="k-val">'+a[1]+'</div><div class="k-sub">'+a[2]+'</div></div>').join('');if(view==='monthly'){const yr=y==='all'?ys[ys.length-1]:String(y);barChart(qs('cleaningMonthlyChart'),p.indices.map(i=>MONTHS[i]),p.indices.map(i=>DATA.cleaning?.[yr]?.[i]??null),{color:COLORS.pink,name:'Taxa de limpeza'});}else{barChart(qs('cleaningMonthlyChart'),selected,selected.map(yr=>sumPeriodForYear(DATA.cleaning?.[yr],yr,p)),{color:COLORS.pink,name:'Taxa de limpeza no período'});}barChart(qs('cleaningAnnualChart'),selected,selected.map(yr=>sumPeriodForYear(DATA.cleaning?.[yr],yr,p)),{color:COLORS.pink,name:'Taxa de limpeza por ano'});const body=qs('cleaningBody');body.innerHTML=ys.map(yr=>{const vals=DATA.cleaning?.[yr]||Array(12).fill(null);const t=sumArr(vals);return '<tr><td><strong>'+yr+'</strong></td>'+vals.map(v=>'<td>'+fmt(v)+'</td>').join('')+'<td>'+fmt(t)+'</td></tr>'}).join('')}
-function tableRows(targetId){const y=qs('yearSelect').value,p=periodBounds(),ys=y==='all'?years:[String(y)],rows=[];if(compareMode){p.points.forEach(d=>{const x=getMonthData(String(d.year),d.month);if(x.r!=null||x.f!=null||x.m!=null)rows.push({yr:String(d.year),i:d.month,...x})})}else ys.forEach(yr=>{const r=periodForYear(yr,p);for(let i=r.start;i<=r.end;i++){const d=getMonthData(yr,i);if(d.r!=null||d.f!=null||d.m!=null)rows.push({yr,i,...d})}});qs(targetId).innerHTML=rows.map(r=>'<tr><td>'+MONTHS[r.i]+'/'+r.yr+'</td><td>'+fmt(r.r)+'</td><td>'+fmt(r.f)+'</td><td>'+fmt(r.m)+'</td><td>'+fmt(r.cl)+'</td><td>'+fmt(r.total)+'</td><td class="'+(r.result==null?'':r.result>=0?'positive':'negative')+'"'+(r.result==null?' title="dados incompletos" aria-label="Pendente, dados incompletos"':'')+'>'+(r.result==null?'Pendente':fmt(r.result))+'</td><td class="'+(r.margin==null?'':r.margin>=0?'positive':'negative')+'">'+pct(r.margin)+'</td></tr>').join('')||'<tr><td colspan="8">Sem dados para a seleção.</td></tr>'}
+function tableRows(targetId){const y=qs('yearSelect').value,p=periodBounds(),ys=y==='all'?years:[String(y)],rows=[];if(compareMode){p.points.forEach(d=>{const x=getMonthData(String(d.year),d.month);if(x.r!=null||x.f!=null||x.m!=null||x.cl!=null)rows.push({yr:String(d.year),i:d.month,...x})})}else ys.forEach(yr=>{const r=periodForYear(yr,p);for(let i=r.start;i<=r.end;i++){const d=getMonthData(yr,i);if(d.r!=null||d.f!=null||d.m!=null||d.cl!=null)rows.push({yr,i,...d})}});qs(targetId).innerHTML=rows.map(r=>'<tr><td>'+MONTHS[r.i]+'/'+r.yr+'</td><td>'+fmt(r.r)+'</td><td>'+fmt(r.f)+'</td><td>'+fmt(r.m)+'</td><td>'+fmt(r.cl)+'</td><td>'+fmt(r.total)+'</td><td class="'+(r.result==null?'':r.result>=0?'positive':'negative')+'"'+(r.result==null?' title="dados incompletos" aria-label="Pendente, dados incompletos"':'')+'>'+(r.result==null?'Pendente':fmt(r.result))+'</td><td class="'+(r.margin==null?'':r.margin>=0?'positive':'negative')+'">'+pct(r.margin)+'</td></tr>').join('')||'<tr><td colspan="8">Sem dados para a seleção.</td></tr>'}
 function balanceBarChart(el,labels,values){
   if(!el)return;
   const valid=values.filter(v=>v!=null&&Number.isFinite(v));
@@ -1668,7 +1681,8 @@ function updateLoggedUser(){
   if(el) el.textContent=cloudUser?.email||'—';
 }
 
-function openEditor(){qs('saveEditBtn').disabled=false;qs('loginError').textContent='';qs('loginModal').classList.add('open');setTimeout(()=>{const u=qs('loginUser');if(!u.value){try{u.value=localStorage.getItem('dashboard_login_username')||''}catch(e){}}u.focus()},50)}
+let requestedField='';
+function openEditor(field){requestedField=typeof field==='string'?field:'';qs('saveEditBtn').disabled=false;qs('loginError').textContent='';qs('loginModal').classList.add('open');setTimeout(()=>{const u=qs('loginUser');if(!u.value){try{u.value=localStorage.getItem('dashboard_login_username')||''}catch(e){}}u.focus()},50)}
 async function resetNeonPassword(){
   const u=qs('loginUser').value.trim();
   if(!u){qs('loginError').textContent='Informe seu e-mail primeiro.';qs('loginUser').focus();return}
@@ -1721,7 +1735,12 @@ async function authenticateEditor(){
     qs('editYear').value=period.find(p=>p.type==='year').value;
     qs('editMonth').value=String(Number(period.find(p=>p.type==='month').value)-1);
     qs('editAddValue').value='';
-    const last=cloudEditorState;
+    const selected=periodBounds().points;
+    if(selected.length===1){
+      qs('editYear').value=selected[0].year;
+      qs('editMonth').value=String(selected[0].month);
+    }
+    const last=requestedField?{type:requestedField}:cloudEditorState;
     if(last && typeof last==='object'){
       const restoredType=last.type==='financing'?'fixedCategory':(last.type||'revenue');
       qs('editType').value=restoredType;
@@ -1784,7 +1803,7 @@ async function saveCategoryOverride(y,m,name,v){
     // sincronize também a série Financiamento, usada nas abas, gráficos e cálculos.
     // As duas linhas representam a mesma despesa; loadMergedData a contabiliza só uma vez.
     if(canonicalCategoryName(name)==='Apartamento'){
-      await writeCloudRow(cloudUser,year,month,'financing','',value);
+      if(!saved.apartmentSynced)await writeCloudRow(cloudUser,year,month,'financing','',value);
       await loadCloudOverrides(false);
       DATA=loadMergedData();
       years=getYears();
@@ -1827,11 +1846,12 @@ async function clearCategoryOverride(y,m,name){
   }catch(e){console.error(e);return false}
 }
 function refreshCategorySelector(){const sel=qs('editCategory');if(!sel)return;const current=sel.value;sel.innerHTML=ensureCategoryNames().map(n=>'<option value="'+n.replace(/"/g,'&quot;')+'">'+n+'</option>').join('');if(ensureCategoryNames().includes(current))sel.value=current;}
-async function updateEditorMode(){const t=qs('editType').value,isCat=t==='fixedCategory',isFixed=t==='fixed',isRating=t==='rating';qs('editYearField').classList.toggle('hidden',isRating);qs('editMonthField').classList.toggle('hidden',isRating);qs('editAddValueField').classList.toggle('hidden',isRating);qs('editValueField').classList.toggle('hidden',isRating);qs('ratingField').classList.toggle('hidden',!isRating);qs('editAddValueField').classList.toggle('add-value-under-revenue',['revenue','maintenance','cleaning','financing'].includes(t));qs('editAddValueField').closest('.form-grid').classList.toggle('add-value-below',['revenue','maintenance','cleaning','financing'].includes(t));qs('categoryField').classList.toggle('hidden',!isCat);qs('editFixedTotalField').classList.toggle('hidden',!isFixed);refreshCategorySelector();if(isRating){qs('saveState').textContent='Lendo a nota atual...';try{const c=await syncLiveRating();[5,4,3,2,1].forEach(s=>qs('rating'+s).value=c[s]);renderRating();}catch(e){console.error('Rating live read error:',e);const c=getRatingCounts();[5,4,3,2,1].forEach(s=>qs('rating'+s).value=c[s]);renderRating();}updateRatingPreview();qs('saveState').textContent='Edite a quantidade de avaliações por estrela.';}else{syncEditValue();syncFixedTotalPreview();}}
-function syncFixedTotalPreview(){const y=String(qs('editYear').value),m=Number(qs('editMonth').value);let total=0,has=false;FIXED_COMPOSITION_NAMES.forEach(name=>{const v=categoryValue(y,m,name);if(v!=null&&Number.isFinite(Number(v))){total+=Number(v);has=true}});const financing=DATA.financing?.[y]?.[m];if(financing!=null&&Number.isFinite(Number(financing))){total+=Number(financing);has=true}qs('editFixedTotalPreview').value=has?fmt(total):'R$ 0,00';}
+async function updateEditorMode(){const t=qs('editType').value,isCat=t==='fixedCategory',isFixed=t==='fixed',isRating=t==='rating';qs('editYearField').classList.toggle('hidden',isRating);qs('editMonthField').classList.toggle('hidden',isRating);qs('editAddValueField').classList.toggle('hidden',isRating);qs('editValueField').classList.toggle('hidden',isRating);qs('ratingField').classList.toggle('hidden',!isRating);qs('editAddValueField').classList.toggle('add-value-under-revenue',['revenue','maintenance','cleaning','financing'].includes(t));qs('editAddValueField').closest('.form-grid').classList.toggle('add-value-below',['revenue','maintenance','cleaning','financing'].includes(t));qs('categoryField').classList.toggle('hidden',!isCat);qs('editFixedTotalField').classList.toggle('hidden',!isFixed);refreshCategorySelector();if(isRating){const counts=getRatingCounts();for(const s of [1,2,3,4,5])qs('rating'+s).value=counts[s];updateRatingPreview();qs('saveState').textContent='Edite a quantidade de avaliações por estrela.';editBase=fieldVersion();editorDirty=false;}else{syncEditValue();syncFixedTotalPreview();}}
+function syncFixedTotalPreview(){const y=String(qs('editYear').value),m=Number(qs('editMonth').value);let total=0,has=false;FIXED_COMPOSITION_NAMES.forEach(name=>{const v=categoryValue(y,m,name);if(v!=null&&Number.isFinite(Number(v))){total+=Number(v);has=true}});const financing=DATA.financing?.[y]?.[m];if(financing!=null&&Number.isFinite(Number(financing))){total+=Number(financing);has=true}qs('editFixedTotalPreview').value=fmt(DATA.fixed?.[y]?.[m]??null);}
 function syncEditValue(){const y=String(qs('editYear').value||''),m=Number(qs('editMonth').value),t=qs('editType').value,o=loadOverrides();
+  editorDirty=false;editBase=fieldVersion();qs('editAddValue').value='';
   if(t==='fixedCategory'){refreshCategorySelector();const name=qs('editCategory').value,saved=o.fixedCategory?.[y]?.[name]?.[String(m)],current=categoryValue(y,m,name);qs('editValue').value=saved??(current??'');qs('saveState').textContent=saved!=null?'Existe um lançamento manual salvo para esta categoria.':'Valor original / vazio.';return}
-  const saved=o[t]?.[y]?.[String(m)],current=DATA[t]?.[y]?.[m];qs('editValue').value=saved??(current??'');qs('saveState').textContent=saved!=null?'Existe um lançamento manual salvo.':'Valor original / vazio.'
+  const saved=o[t]?.[y]?.[String(m)],current=DATA[t]?.[y]?.[m];qs('editValue').value=current??'';qs('saveState').textContent=saved!=null?'Existe um lançamento manual salvo.':'Valor original / vazio.'
 }
 function parseEditAmount(raw,empty=NaN){
   const value=String(raw).trim();
@@ -1847,6 +1867,7 @@ qs('confirmAddValueBtn').addEventListener('click',()=>{
   }
   qs('editValue').value=(base+add).toFixed(2);
   qs('editAddValue').value='';
+  editorDirty=true;
   qs('saveState').textContent='Valor somado. Confira o novo total e clique em Salvar.';
 });
 function showEditedMonth(y,m){
@@ -1861,50 +1882,54 @@ function showEditedMonth(y,m){
   qs('viewSelect').value='monthly';
   syncYearSelectorForView();syncMonthPickerUI();syncChoicePickerUI();renderAll();
 }
-qs('saveEditBtn').addEventListener('click',async()=>{const t=qs('editType').value;if(t==='rating'){const c={};for(const s of [5,4,3,2,1]){const v=Number(qs('rating'+s).value);if(!Number.isInteger(v)||v<0){qs('saveState').textContent='Informe quantidades inteiras e não negativas.';return}c[s]=v;}if(c[5]+c[4]+c[3]+c[2]+c[1]===0){qs('saveState').textContent='Informe pelo menos uma avaliação.';return}qs('saveState').textContent='Salvando no Neon...';try{
-  await saveRating(c);
-  // Mantém exatamente os valores devolvidos pela gravação central.
-  renderRating();
-  qs('saveState').textContent='Nota salva no Neon — disponível em todos os dispositivos.';
-}catch(e){console.error('Rating editor save error:',e);qs('saveState').textContent='Erro ao salvar no Neon: '+(e?.message||'falha desconhecida');}return;}const y=Number(qs('editYear').value),m=Number(qs('editMonth').value),baseInput=qs('editValue').value,addInput=qs('editAddValue').value,baseValue=parseEditAmount(baseInput,addInput.trim()?0:NaN),addValue=parseEditAmount(addInput,0),v=Number((baseValue+addValue).toFixed(2));if(!y||y<2021||m<0||m>11||!Number.isFinite(v)||v<0){qs('saveState').textContent='Preencha ano, mês e um valor válido.';return}qs('saveState').textContent='Salvando no Neon...';let ok;
-if(t==='revenue'){
-  const old=DATA.revenue?.[y]?.[m];
-  const button=qs('saveEditBtn');button.disabled=true;
-  try{
-    if(!await loadSharedDashboardData())throw Error();
-    DATA=loadMergedData();years=getYears();
-    const current=DATA.revenue?.[y]?.[m];
-    if(current!==old){
-      renderAll();
-      qs('saveState').textContent='Receita alterada em outro dispositivo. Valor no banco: '+fmt(current)+'. Reabra o editor para conferir antes de salvar.';
-      qs('saveEditBtn').disabled=true;
-      return;
-    }
-  }catch(e){button.disabled=false;qs('saveState').textContent='Sem confirmação do banco. Tente novamente.';return}
-  button.disabled=false;
+qs('editModal').addEventListener('input',e=>{if(/^(editValue|editAddValue|rating[1-5])$/.test(e.target.id))editorDirty=true});
+async function readAndRender(){
+  const data=await loadSharedDashboardData();
+  if(!data)throw Error('Consulta substituída');
+  DATA=loadMergedData();years=getYears();renderAll();renderRating();
+  return data;
 }
-if(t==='fixedCategory'){const name=qs('editCategory').value;if(!name){qs('saveState').textContent='Selecione uma categoria.';return}ok=await saveCategoryOverride(y,m,name,v)}else{qs('saveEditBtn').disabled=true;try{ok=await setOverride(t,y,m,v)}finally{qs('saveEditBtn').disabled=false}}
-if(!ok){qs('saveState').textContent='Não foi possível confirmar a gravação no Neon.';return;}
-if(ok){
+async function commitField(remove){
+ if(writing)return;
+ writing=true;
+ const controls=[...qs('editModal').querySelectorAll('input,select,button')].filter(el=>!el.disabled);
+ controls.forEach(el=>el.disabled=true);
+ const state=qs('saveState'), t=qs('editType').value, y=Number(qs('editYear').value), m=Number(qs('editMonth').value), name=t==='fixedCategory'?qs('editCategory').value:'';
+ let sent=false;
+ try{
+  state.textContent='Conferindo o valor no banco…';
+  await readAndRender();
+  if(editBase!==fieldVersion()){
+    state.textContent='Alterado em outro dispositivo. Nada enviado. Selecione novamente o campo para carregar o valor atual.';
+    return;
+  }
+  if(t==='rating'){
+    const c=remove?{...DEFAULT_RATING_COUNTS}:Object.fromEntries([1,2,3,4,5].map(s=>[s,Number(qs('rating'+s).value)]));
+    if(Object.values(c).some(v=>!Number.isInteger(v)||v<0)||!Object.values(c).some(Boolean)){state.textContent='Informe quantidades válidas.';return}
+    sent=true;await saveRating(c);
+    const result=await readAndRender();
+    if(Object.keys(c).some(s=>result.rating?.[s]!==c[s]))throw Error();
+    await updateEditorMode();state.textContent='Avaliações confirmadas no banco.';return;
+  }
+  const add=qs('editAddValue').value,v=Number((parseEditAmount(qs('editValue').value,add.trim()?0:NaN)+parseEditAmount(add,0)).toFixed(2));
+  if(!y||y<2021||m<0||m>11||(!remove&&(!Number.isFinite(v)||v<0))||(t==='fixedCategory'&&!name)){state.textContent='Confira o período, a categoria e o valor.';return}
+  state.textContent=remove?'Removendo…':'Salvando…';
+  sent=true;
+  const ok=remove?(name?await clearCategoryOverride(y,m,name):await clearOverride(t,y,m)):(name?await saveCategoryOverride(y,m,name,v):await setOverride(t,y,m,v));
+  const result=await readAndRender();
+  const value=name?result.fixedCategory?.[y]?.[name]?.[m]:result[t]?.[y]?.[m];
+  const shown=name?categoryValue(y,m,name):DATA[t]?.[y]?.[m];
+  if(!ok||(remove?value!=null:value!==v||shown!==v)||(name==='Apartamento'&&!remove&&result.financing?.[y]?.[m]!==v))throw Error();
+  showEditedMonth(y,m);syncEditValue();syncFixedTotalPreview();
+  state.textContent=(remove?'Remoção confirmada. ':'Salvo e conferido. ')+MONTHS[m]+'/'+y+'.';
+  saveEditorState({type:t,year:y,month:m,category:name||null}).catch(console.error);
+ }catch(e){
+  state.textContent=sent?'Não foi possível confirmar o resultado. Confira o banco antes de repetir.':'Sem conexão com o banco. Nada enviado.';
+ }finally{controls.forEach(el=>el.disabled=false);writing=false;refreshFinance()}
+}
+qs('saveEditBtn').addEventListener('click',()=>commitField(false));
+qs('clearEditBtn').addEventListener('click',()=>commitField(true));
 
-
-
-  try{
-    if(t==='revenue'){
-      const shared=await loadSharedDashboardData();
-      if(shared?.revenue?.[y]?.[m]!==v)throw Error('Receita não confirmada na leitura compartilhada');
-      DATA=loadMergedData();years=getYears();
-    }
-    showEditedMonth(y,m);
-    syncEditValue();
-    qs('saveState').textContent='Salvo no Neon. Painel atualizado para '+MONTHS[m]+'/'+y+'.';
-  }catch(e){console.error(e);qs('saveState').textContent='O banco recebeu a gravação, mas não foi possível confirmar o painel. Recarregue antes de repetir.';}
-  saveEditorState({type:t,year:y,month:m,category:t==='fixedCategory'?(qs('editCategory').value||''):null})
-    .catch(e=>console.error('Editor state save error:',e));
-
-
-}qs('editAddValue').value='';})
-qs('clearEditBtn').addEventListener('click',async()=>{const t=qs('editType').value;if(t==='rating'){qs('saveState').textContent='Removendo a nota salva...';const ok=await clearRating();renderRating();updateEditorMode();qs('saveState').textContent=ok?'Nota removida. Voltou aos valores padrão.':'Não foi possível remover a nota.';return;}const y=Number(qs('editYear').value),m=Number(qs('editMonth').value);qs('saveState').textContent='Removendo do Neon...';let ok;if(t==='fixedCategory')ok=await clearCategoryOverride(y,m,qs('editCategory').value);else ok=await clearOverride(t,y,m);syncEditValue();if(ok)showEditedMonth(y,m);qs('saveState').textContent=ok?'Lançamento removido do Neon.':'Não foi possível remover o lançamento.'})
 qs('resetSavedBtn').addEventListener('click',async()=>{
   if(!confirm('Tem certeza que deseja apagar TODAS as alterações salvas?\n\nEsta ação removerá todos os lançamentos manuais salvos de todos os meses e tipos de dados. Os valores originais do dashboard não serão apagados.\n\nDeseja realmente continuar?'))return;
   const username=prompt('Digite o e-mail do usuário para confirmar a exclusão:');
@@ -1925,10 +1950,10 @@ qs('resetSavedBtn').addEventListener('click',async()=>{
   setSelects();renderAll();
   qs('saveState').textContent=ok?'Todas as alterações foram apagadas do Neon.':'Não foi possível apagar os dados.';
 });
-function renderCleaningTable(){const body=qs('cleaningBody');if(!body)return;const ys=getYears();body.innerHTML=ys.map(y=>{const vals=DATA.cleaning?.[String(y)]||Array(12).fill(null);const total=vals.filter(v=>v!=null&&Number.isFinite(v)).reduce((a,b)=>a+b,0);return '<tr><td><strong>'+y+'</strong></td>'+vals.map(v=>'<td>'+fmt(v)+'</td>').join('')+'<td>'+fmt(total)+'</td></tr>'}).join('')}
+function renderCleaningTable(){const body=qs('cleaningBody');if(!body)return;const ys=getYears();body.innerHTML=ys.map(y=>{const vals=DATA.cleaning?.[String(y)]||Array(12).fill(null);const total=sumPeriod(vals,0,11);return '<tr><td><strong>'+y+'</strong></td>'+vals.map(v=>'<td>'+fmt(v)+'</td>').join('')+'<td>'+fmt(total)+'</td></tr>'}).join('')}
 function openCleaningModal(){renderCleaningTable();qs('cleaningModal').classList.add('open');qs('cleaningModal').setAttribute('aria-hidden','false')}
 function closeCleaningModal(){qs('cleaningModal').classList.remove('open');qs('cleaningModal').setAttribute('aria-hidden','true')}
-document.addEventListener('click',e=>{if(e.target.closest('#cleaningKpiBtn'))openCleaningModal()});document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('#cleaningKpiBtn')){e.preventDefault();openCleaningModal()}});qs('cleaningModalClose').addEventListener('click',closeCleaningModal);qs('cleaningEditBtn').addEventListener('click',()=>{closeCleaningModal();openEditor();setTimeout(()=>{qs('editType').value='cleaning';updateEditorMode()},80)});qs('cleaningModal').addEventListener('click',e=>{if(e.target===qs('cleaningModal'))closeCleaningModal});
+document.addEventListener('click',e=>{if(e.target.closest('#cleaningKpiBtn'))openCleaningModal()});document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('#cleaningKpiBtn')){e.preventDefault();openCleaningModal()}});qs('cleaningModalClose').addEventListener('click',closeCleaningModal);qs('cleaningEditBtn').addEventListener('click',()=>{closeCleaningModal();openEditor('cleaning')});qs('cleaningModal').addEventListener('click',e=>{if(e.target===qs('cleaningModal'))closeCleaningModal});
 function openRatingSummary(){const c=getRatingCounts();const total=c[5]+c[4]+c[3]+c[2]+c[1];const avg=calculateRating(c);const body=qs('ratingSummaryBody');if(!body)return;body.innerHTML=[5,4,3,2,1].map(s=>{const n=c[s]||0;const pct=total?Math.round(n/total*100):0;return '<div class="rating-summary-row"><strong>★ '+s+' estrelas</strong><div class="rating-summary-bar"><div class="rating-summary-fill" style="width:'+pct+'%"></div></div><span>'+n+'</span></div>'}).join('');qs('ratingSummaryTotal').innerHTML='<span>'+total+' avaliações</span><span>★ '+formatRating(avg)+'</span>';qs('ratingSummaryModal').classList.add('open');qs('ratingSummaryModal').setAttribute('aria-hidden','false')}function closeRatingSummary(){qs('ratingSummaryModal').classList.remove('open');qs('ratingSummaryModal').setAttribute('aria-hidden','true')}qs('mainRating').addEventListener('click',openRatingSummary);qs('ratingSummaryClose').addEventListener('click',closeRatingSummary);qs('ratingSummaryModal').addEventListener('click',e=>{if(e.target===qs('ratingSummaryModal'))closeRatingSummary()});
 qs('chartModalClose').addEventListener('click',closeChartModal);
 qs('chartModalPrint').addEventListener('click',printChartModal);
@@ -2058,16 +2083,26 @@ function resetFiltersToDefault(){
 
 let syncingFinance=false, initializedFinance=false;
 async function refreshFinance(){
-  if(syncingFinance||document.hidden||qs('editModal').classList.contains('open')||qs('loginModal').classList.contains('open'))return;
+  if(syncingFinance||writing||document.hidden||qs('loginModal').classList.contains('open'))return;
   syncingFinance=true;
   const status=qs('syncStatus'), edit=qs('editBtn');
   try{
-    const before=JSON.stringify(cloudOverrides);
+    const before=JSON.stringify([cloudOverrides,Array.from(versions)]);
     const shared=await loadSharedDashboardData();
-    if(!shared)return;
-    if(!initializedFinance||before!==JSON.stringify(shared)){
+    if(!shared||writing)return;
+    if(!initializedFinance||before!==JSON.stringify([shared,Array.from(versions)])){
       DATA=loadMergedData();years=getYears();
-      if(initializedFinance){setSelects();renderAll()}else resetFiltersToDefault();
+      if(initializedFinance){if(!qs('editModal').classList.contains('open'))setSelects();renderAll()}else resetFiltersToDefault();
+      renderRating();
+      if(qs('editModal').classList.contains('open')&&editBase!==fieldVersion()){
+        if(editorDirty)qs('saveState').textContent='Alterado em outro dispositivo. Sua digitação foi preservada. Selecione o campo novamente para revisar.';
+        else await updateEditorMode();
+      }
+      if(qs('cleaningModal').classList.contains('open'))renderCleaningTable();
+      if(qs('ratingSummaryModal').classList.contains('open'))openRatingSummary();
+      if(qs('chartModal').classList.contains('open')&&activeGraph){
+        if(activeGraph.querySelector('svg'))openChartModal(activeGraph);else closeChartModal();
+      }
     }
     initializedFinance=true;
     edit.disabled=false;
@@ -2085,22 +2120,12 @@ window.addEventListener('online',refreshFinance);
 window.addEventListener('pageshow',e=>{if(e.persisted)refreshFinance()});
 document.addEventListener('visibilitychange',refreshFinance);
 for(const id of ['editModalClose','cancelEditBtn'])qs(id).addEventListener('click',refreshFinance);
-setInterval(refreshFinance,60000);
+setInterval(refreshFinance,30000);
 async function startDashboard(){
-  const status=qs('syncStatus');
   qs('editBtn').disabled=true;
-  const rating=liveRatingRequest('GET').catch(()=>null);
+
   await refreshFinance();
-  const synced=initializedFinance;
-  const previous=currentRating;
-  const payload=await rating;
-  if(currentRating!==previous)return;
-  try{
-    if(!payload)throw Error('Avaliações indisponíveis');
-    await syncLiveRating(payload);
-    renderRating();
-    if(synced)saveCloudSnapshot();
-  }catch(e){status.classList.add('syncWarning');status.textContent+=' · Avaliações desatualizadas'}
+
 }
 [5,4,3,2,1].forEach(s=>qs('rating'+s)?.addEventListener('input',updateRatingPreview));
 initMonthPickers();
