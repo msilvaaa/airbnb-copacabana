@@ -707,75 +707,13 @@ async function liveRatingRequest(method='GET',ratingCounts){
   if(!response.ok) throw new Error(payload?.error||('HTTP '+response.status));
   return payload;
 }
+let financeRevision=0;
 async function loadSharedDashboardData(){
-  // A tela principal usa sempre a mesma fonte compartilhada.
-  // O login do editor não deve trocar os números exibidos.
+  const revision=++financeRevision;
   const payload=await apiRequest('GET',undefined,true);
-  const data=payload.rows||[];
-  const o={};
-  data.forEach(row=>{
-    const y=String(row.ano),m=String(row.mes),t=row.tipo;
-    if(t==='rating'){
-      o.rating=o.rating||{};
-      o.rating[String(row.categoria||'')]=Number(row.valor);
-      return;
-    }
-    if(t==='fixedCategory' && String(row.categoria||'').startsWith('__airbnb_rating_')){
-      o.rating=o.rating||{};
-      o.rating[String(row.categoria).replace('__airbnb_rating_','')]=Number(row.valor);
-      return;
-    }
-    if(t==='fixedCategory'){
-      o.fixedCategory=o.fixedCategory||{};
-      o.fixedCategory[y]=o.fixedCategory[y]||{};
-      const name=row.categoria||'';
-      o.fixedCategory[y][name]=o.fixedCategory[y][name]||{};
-      o.fixedCategory[y][name][m]=Number(row.valor);
-    }else{
-      o[t]=o[t]||{};
-      o[t][y]=o[t][y]||{};
-      o[t][y][m]=Number(row.valor);
-    }
-  });
-  // Os dados públicos retornados pelo Neon são a fonte oficial da tela
-  // principal, mesmo quando o usuário ainda não abriu o editor.
-  cloudOverrides=o;
-  cloudReady=true;
-  return o;
-}
-async function syncLiveRating(prefetched){
-  // A nota compartilhada no Neon é sempre a fonte oficial.
-  // Não permitir que localStorage ou o estado deste navegador sobrescrevam
-  // um valor mais recente gravado por outro dispositivo.
-  const payload=prefetched??await liveRatingRequest('GET');
-  const serverRating={
-    5:Number(payload.nota_5),4:Number(payload.nota_4),3:Number(payload.nota_3),
-    2:Number(payload.nota_2),1:Number(payload.nota_1)
-  };
-  if([5,4,3,2,1].some(s=>!Number.isInteger(serverRating[s])||serverRating[s]<0)
-    || Object.values(serverRating).reduce((a,b)=>a+b,0)<=0){
-    throw new Error('A API de avaliações não retornou uma distribuição válida.');
-  }
-  currentRating={...serverRating};
-  cloudOverrides=cloudOverrides||{};
-  cloudOverrides.rating={...serverRating};
-  cloudReady=true;
-  // Atualiza o cache local apenas como cópia de leitura; nunca como fonte
-  // prioritária sobre o valor confirmado pelo servidor.
-  try{
-    localStorage.setItem('airbnb_rating_last_saved',JSON.stringify({
-      rating:serverRating,
-      savedAt:payload.updated_at?new Date(payload.updated_at).getTime():Date.now()
-    }));
-  }catch(e){}
-  return currentRating;
-}
-async function loadCloudOverrides(allowPublic=false){
-  if(!cloudUser && !allowPublic) return {};
-  try{
-    const payload=await apiRequest('GET',undefined,allowPublic && !cloudUser);
-    const data=payload.rows||[];
-    if(payload.editorState && typeof payload.editorState==='object') cloudEditorState=payload.editorState;
+  if(revision!==financeRevision)return null;
+  if(!Array.isArray(payload.rows))throw Error('Resposta financeira inválida');
+  const data=payload.rows;
     const o={};
     const legacyCleaning={};
     data.forEach(row=>{
@@ -805,14 +743,47 @@ async function loadCloudOverrides(allowPublic=false){
       if(o.cleaning?.[y]?.[m]==null){o.cleaning=o.cleaning||{};o.cleaning[y]=o.cleaning[y]||{};o.cleaning[y][m]=v;}
     }));
     cloudOverrides=o;cloudReady=true;saveCloudSnapshot();return o;
-  }catch(e){
-    console.error('Neon load error',e);
-    cloudReady=false;
-    return {};
+}
+async function syncLiveRating(prefetched){
+  // A nota compartilhada no Neon é sempre a fonte oficial.
+  // Não permitir que localStorage ou o estado deste navegador sobrescrevam
+  // um valor mais recente gravado por outro dispositivo.
+  const payload=prefetched??await liveRatingRequest('GET');
+  const serverRating={
+    5:Number(payload.nota_5),4:Number(payload.nota_4),3:Number(payload.nota_3),
+    2:Number(payload.nota_2),1:Number(payload.nota_1)
+  };
+  if([5,4,3,2,1].some(s=>!Number.isInteger(serverRating[s])||serverRating[s]<0)
+    || Object.values(serverRating).reduce((a,b)=>a+b,0)<=0){
+    throw new Error('A API de avaliações não retornou uma distribuição válida.');
   }
+  currentRating={...serverRating};
+  cloudOverrides=cloudOverrides||{};
+  cloudOverrides.rating={...serverRating};
+  cloudReady=true;
+  // Atualiza o cache local apenas como cópia de leitura; nunca como fonte
+  // prioritária sobre o valor confirmado pelo servidor.
+  try{
+    localStorage.setItem('airbnb_rating_last_saved',JSON.stringify({
+      rating:serverRating,
+      savedAt:payload.updated_at?new Date(payload.updated_at).getTime():Date.now()
+    }));
+  }catch(e){}
+  return currentRating;
+}
+async function loadCloudOverrides(allowPublic=false){
+  if(!allowPublic && cloudUser){
+    const payload=await apiRequest('GET');
+    cloudEditorState=payload.editorState||null;
+  }
+  const result=await loadSharedDashboardData();
+  if(!result)throw Error('Consulta substituída');
+  DATA=loadMergedData();years=getYears();
+  return result;
 }
 function legacyOverrides(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch(e){return {}}}
 async function writeCloudRow(user,ano,mes,tipo,categoria,valor){
+  financeRevision++;
   if(!cloudUser) throw new Error('not_authenticated');
   const payload=await apiRequest('POST',{ano,mes,valor,tipo,categoria:categoria||''});
   if(!payload?.row || Number(payload.row.valor)!==Number(valor)){
@@ -898,7 +869,7 @@ let DATA=loadMergedData(); let years=getYears();
 const COLORS={blue:'#2563eb',green:'#059669',orange:'#d97706',red:'#dc2626',lightRed:'#f87171',wine:'#7f1d1d',pink:'#ec4899',purple:'#7c3aed',sky:'#0ea5e9',violet:'#8b5cf6'};
 const qs=id=>document.getElementById(id);const fmt=v=>v==null?'Pendente':new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:2}).format(v);const pct=v=>v==null?'Pendente':new Intl.NumberFormat('pt-BR',{maximumFractionDigits:1}).format(v*100)+'%';const moneyK=v=>{if(v==null)return '';const a=Math.abs(v);if(a>=1e6)return 'R$ '+(v/1e6).toFixed(1)+' mi';if(a>=1000)return 'R$ '+(v/1000).toFixed(0)+' mil';return 'R$ '+Math.round(v)};
 function clone(o){return JSON.parse(JSON.stringify(o))}function sumArr(a){const v=(a||[]).filter(x=>x!=null);return v.length?v.reduce((s,x)=>s+x,0):null}
-function loadOverrides(){return cloudReady?cloudOverrides:legacyOverrides()}function saveOverrides(o){
+function loadOverrides(){return cloudReady?cloudOverrides:{}}function saveOverrides(o){
   // Dados editados pelo usuário nunca são considerados salvos apenas no navegador.
   // A persistência oficial é exclusivamente o Neon.
   if(!cloudUser)return false;
@@ -1699,7 +1670,7 @@ function updateLoggedUser(){
   if(el) el.textContent=cloudUser?.email||'—';
 }
 
-function openEditor(){qs('loginError').textContent='';qs('loginModal').classList.add('open');setTimeout(()=>{const u=qs('loginUser');if(!u.value){try{u.value=localStorage.getItem('dashboard_login_username')||''}catch(e){}}u.focus()},50)}
+function openEditor(){qs('saveEditBtn').disabled=false;qs('loginError').textContent='';qs('loginModal').classList.add('open');setTimeout(()=>{const u=qs('loginUser');if(!u.value){try{u.value=localStorage.getItem('dashboard_login_username')||''}catch(e){}}u.focus()},50)}
 async function resetNeonPassword(){
   const u=qs('loginUser').value.trim();
   if(!u){qs('loginError').textContent='Informe seu e-mail primeiro.';qs('loginUser').focus();return}
@@ -1731,7 +1702,7 @@ async function handlePasswordRecovery(){
 }
 async function logoutEditor(){
   try{await neonAuthRequest('sign-out',{method:'POST',body:JSON.stringify({})})}catch(e){console.error(e)}
-  cloudUser=null;cloudAuthToken=null;cloudReady=false;qs('editModal').classList.remove('open');qs('loginModal').classList.remove('open');qs('loginPass').value='';qs('loginError').textContent='';
+  cloudUser=null;cloudAuthToken=null;qs('editModal').classList.remove('open');qs('loginModal').classList.remove('open');qs('loginPass').value='';qs('loginError').textContent='';
 }
 async function authenticateEditor(){
   const u=qs('loginUser').value.trim(),p=qs('loginPass').value;
@@ -1743,9 +1714,9 @@ async function authenticateEditor(){
     if(!user) throw new Error('Sessão não criada');
     cloudUser=user;
     cloudAuthToken=session?.session?.token||session?.token||null;
-    try{ await loadCloudOverrides(false); }catch(e){ console.error('Editor Neon load error:',e); }
-    // Entrar no editor não pode alterar os números já exibidos na página.
-    // A tela principal permanece exatamente no estado em que foi carregada.
+    await loadCloudOverrides(false);renderAll();
+
+
     updateLoggedUser();
     qs('loginModal').classList.remove('open');
     const period=new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',year:'numeric',month:'numeric'}).formatToParts(new Date());
@@ -1779,7 +1750,7 @@ function refreshEditorSession(){
     if(user){
       cloudUser=user;
       cloudAuthToken=session?.session?.token||session?.token||cloudAuthToken||null;
-      cloudReady=false;
+
       updateLoggedUser();
       return true;
     }
@@ -1897,17 +1868,39 @@ qs('saveEditBtn').addEventListener('click',async()=>{const t=qs('editType').valu
   // Mantém exatamente os valores devolvidos pela gravação central.
   renderRating();
   qs('saveState').textContent='Nota salva no Neon — disponível em todos os dispositivos.';
-}catch(e){console.error('Rating editor save error:',e);qs('saveState').textContent='Erro ao salvar no Neon: '+(e?.message||'falha desconhecida');}return;}const y=Number(qs('editYear').value),m=Number(qs('editMonth').value),baseInput=qs('editValue').value,addInput=qs('editAddValue').value,baseValue=parseEditAmount(baseInput,addInput.trim()?0:NaN),addValue=parseEditAmount(addInput,0),v=Number((baseValue+addValue).toFixed(2));if(!y||y<2021||m<0||m>11||!Number.isFinite(v)||v<0){qs('saveState').textContent='Preencha ano, mês e um valor válido.';return}qs('saveState').textContent='Salvando no Neon...';let ok;if(t==='fixedCategory'){const name=qs('editCategory').value;if(!name){qs('saveState').textContent='Selecione uma categoria.';return}ok=await saveCategoryOverride(y,m,name,v)}else ok=await setOverride(t,y,m,v);
+}catch(e){console.error('Rating editor save error:',e);qs('saveState').textContent='Erro ao salvar no Neon: '+(e?.message||'falha desconhecida');}return;}const y=Number(qs('editYear').value),m=Number(qs('editMonth').value),baseInput=qs('editValue').value,addInput=qs('editAddValue').value,baseValue=parseEditAmount(baseInput,addInput.trim()?0:NaN),addValue=parseEditAmount(addInput,0),v=Number((baseValue+addValue).toFixed(2));if(!y||y<2021||m<0||m>11||!Number.isFinite(v)||v<0){qs('saveState').textContent='Preencha ano, mês e um valor válido.';return}qs('saveState').textContent='Salvando no Neon...';let ok;
+if(t==='revenue'){
+  const old=DATA.revenue?.[y]?.[m];
+  const button=qs('saveEditBtn');button.disabled=true;
+  try{
+    if(!await loadSharedDashboardData())throw Error();
+    DATA=loadMergedData();years=getYears();
+    const current=DATA.revenue?.[y]?.[m];
+    if(current!==old){
+      renderAll();
+      qs('saveState').textContent='Receita alterada em outro dispositivo. Valor no banco: '+fmt(current)+'. Reabra o editor para conferir antes de salvar.';
+      qs('saveEditBtn').disabled=true;
+      return;
+    }
+  }catch(e){button.disabled=false;qs('saveState').textContent='Sem confirmação do banco. Tente novamente.';return}
+  button.disabled=false;
+}
+if(t==='fixedCategory'){const name=qs('editCategory').value;if(!name){qs('saveState').textContent='Selecione uma categoria.';return}ok=await saveCategoryOverride(y,m,name,v)}else{qs('saveEditBtn').disabled=true;try{ok=await setOverride(t,y,m,v)}finally{qs('saveEditBtn').disabled=false}}
 if(!ok){qs('saveState').textContent='Não foi possível confirmar a gravação no Neon.';return;}
 if(ok){
 
 
 
   try{
+    if(t==='revenue'){
+      const shared=await loadSharedDashboardData();
+      if(shared?.revenue?.[y]?.[m]!==v)throw Error('Receita não confirmada na leitura compartilhada');
+      DATA=loadMergedData();years=getYears();
+    }
     showEditedMonth(y,m);
     syncEditValue();
     qs('saveState').textContent='Salvo no Neon. Painel atualizado para '+MONTHS[m]+'/'+y+'.';
-  }catch(e){console.error(e);qs('saveState').textContent='Salvo no Neon, mas o painel não atualizou. Recarregue a página.';}
+  }catch(e){console.error(e);qs('saveState').textContent='O banco recebeu a gravação, mas não foi possível confirmar o painel. Recarregue antes de repetir.';}
   saveEditorState({type:t,year:y,month:m,category:t==='fixedCategory'?(qs('editCategory').value||''):null})
     .catch(e=>console.error('Editor state save error:',e));
 
@@ -2065,43 +2058,42 @@ function resetFiltersToDefault(){
   requestAnimationFrame(()=>{syncMonthPickerUI();syncChoicePickerUI()});
 }
 
-async function startDashboard(){
+let syncingFinance=false, initializedFinance=false;
+async function refreshFinance(){
+  if(syncingFinance||document.hidden||qs('editModal').classList.contains('open')||qs('loginModal').classList.contains('open'))return;
+  syncingFinance=true;
   const status=qs('syncStatus'), edit=qs('editBtn');
-  const financial=loadSharedDashboardData();
-  const rating=liveRatingRequest('GET').catch(()=>null);
-  let visible=false;
-  function show(){
-    DATA=loadMergedData();
-    years=getYears();
-    if(visible){setSelects();renderAll()}else resetFiltersToDefault();
-    renderRating();
-    document.body.classList.remove('waiting');
-    visible=true;
-  }
-  edit.disabled=true;
   try{
-    const snapshot=loadCloudSnapshot();
-    if(snapshot?.overrides && typeof snapshot.overrides==='object'){
-      cloudOverrides=snapshot.overrides;
-      cloudReady=true;
-      status.textContent='Exibindo a última versão salva. Atualizando dados…';
-      show();
+    const before=JSON.stringify(cloudOverrides);
+    const shared=await loadSharedDashboardData();
+    if(!shared)return;
+    if(!initializedFinance||before!==JSON.stringify(shared)){
+      DATA=loadMergedData();years=getYears();
+      if(initializedFinance){setSelects();renderAll()}else resetFiltersToDefault();
     }
-  }catch(e){console.warn(e)}
-  let synced=false;
-  try{
-    await financial;
-    show();
-    saveCloudSnapshot();
-    synced=true;
+    initializedFinance=true;
+    edit.disabled=false;
+    document.body.classList.remove('waiting');
+    status.classList.remove('syncWarning');
     status.textContent='Dados financeiros sincronizados em '+new Date().toLocaleString('pt-BR');
   }catch(e){
-    if(!visible)show();
     status.classList.add('syncWarning');
-    status.textContent='Falha na sincronização. Os valores locais podem estar desatualizados.';
-  }finally{
-    edit.disabled=false;
-  }
+    status.textContent=initializedFinance?'Sem sincronização. Os valores podem estar desatualizados.':'Sem conexão com o banco. Tentando novamente…';
+    edit.disabled=true;
+  }finally{syncingFinance=false}
+}
+window.addEventListener('focus',refreshFinance);
+window.addEventListener('online',refreshFinance);
+window.addEventListener('pageshow',e=>{if(e.persisted)refreshFinance()});
+document.addEventListener('visibilitychange',refreshFinance);
+for(const id of ['editModalClose','cancelEditBtn'])qs(id).addEventListener('click',refreshFinance);
+setInterval(refreshFinance,60000);
+async function startDashboard(){
+  const status=qs('syncStatus');
+  qs('editBtn').disabled=true;
+  const rating=liveRatingRequest('GET').catch(()=>null);
+  await refreshFinance();
+  const synced=initializedFinance;
   const previous=currentRating;
   const payload=await rating;
   if(currentRating!==previous)return;
