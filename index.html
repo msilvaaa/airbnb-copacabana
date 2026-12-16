@@ -506,6 +506,12 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 #pj-fields input,#pj-results>div{display:block;box-sizing:border-box;width:100%;min-width:0;border-radius:12px;background:var(--bg);border:1px solid var(--line);padding:12px;color:var(--text);margin-top:5px;font:inherit;font-size:15px}
 #pj-results strong{display:block;font-size:19px;margin-top:6px}
 #pj-results>div:last-child strong{color:#00865e}body.dark #pj-results>div:last-child strong{color:#6ee7b7}
+#pj-key{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#pj-key span{border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700}
+#tab-projections .pj-good{background:#a7ebc4!important;color:#075333!important}
+#tab-projections .pj-mid{background:#ffe582!important;color:#684500!important}
+#tab-projections .pj-low{background:#ffc0c0!important;color:#871527!important}
+#pj-key,#pj-map{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 #pj-map{overflow:auto;margin:14px 0}
 #pj-map table{width:100%;min-width:780px;border-collapse:separate;border-spacing:4px;font-variant-numeric:tabular-nums}
 #pj-map :is(th,td){padding:9px 4px;text-align:center;border:0;border-radius:7px;font-size:13px;position:static}
@@ -534,6 +540,7 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 @media(max-width:540px){#pj-options button{padding:9px 5px;font-size:11px}#pj-options input{max-width:120px}}
 @media print{#pj-bars>div{min-width:0}#pj-bars{overflow:visible}}
 </style>
+<div class="card"><div class="card-title">Alertas do período</div><div id="pj-alerts" role="status"></div></div>
 <div class="card"><div class="card-title" id="pj-heading">Projeção de receita</div>
 <div id="pj-options">
 <fieldset><legend>Período a partir de janeiro</legend><div id="pj-period"><button type="button" value="3">3 meses</button><button type="button" value="6">6 meses</button><button type="button" value="12" aria-pressed="true">12 meses</button></div></fieldset>
@@ -542,7 +549,7 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 <label>Meta de receita mensal (R$)<input id="pj-goal" inputmode="decimal" placeholder="Opcional"></label></div>
 <div id="pj-summary"></div><div id="pj-bars"></div>
 <div class="card-sub">Média de cada mês dos anos anteriores, ajustada pelo crescimento informado. Conservador reduz 15% e otimista acrescenta 15% sobre o cenário realista. Valores já lançados no ano projetado ficam fora da previsão.</div></div>
-<div class="card"><div class="card-title">Alertas do período</div><div id="pj-alerts" role="status"></div></div>
+
 <div class="card"><div class="card-title">Simulador de quitação</div>
 <div class="card-sub">Compare o prazo e os juros com e sem amortização extra mensal. A simulação não altera os lançamentos.</div>
 <div id="pj-fields">
@@ -554,7 +561,8 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 <button type="button" id="pj-use" hidden></button>
 <div id="pj-results" role="status"></div><div class="card-sub">Estimativa com prestação constante e redução de prazo, sem correção monetária, tarifas ou seguros. Valores da simulação são descartados ao recarregar.</div></div>
 <div class="card"><div class="card-title">Sazonalidade da receita</div>
-<div class="card-sub">Histórico completo em R$ mil · Quanto mais escuro o azul, maior a receita. As médias excluem meses pendentes.</div>
+<div class="card-sub">Histórico completo em R$ mil · Comparação com a média histórica do mesmo mês, excluindo pendências.</div>
+<div id="pj-key"><span class="pj-good">Bom · mais de 10% acima</span><span class="pj-mid">Regular · até 10% de variação</span><span class="pj-low">Ruim · mais de 10% abaixo</span></div>
 <div id="pj-map"></div><div id="pj-amount" aria-live="polite">Selecione um mês para ver a receita exata.</div></div>
 </section>
 <section id="tab-data" class="hidden"><div class="card"><div class="card-head"><div><div class="card-title">Dados mensais</div><div class="card-sub">Valores atuais, incluindo lançamentos futuros salvos</div></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Mês</th><th>Receita</th><th>Custos fixos</th><th>Manutenção</th><th>Taxa de limpeza</th><th>Custos totais</th><th>Balanço</th><th>Margem</th></tr></thead><tbody id="dataBody"></tbody></table></div><div class="footer" id="dataNote"></div></div></section>
@@ -1722,7 +1730,7 @@ function renderProjections(){
  simulate();
  const ys=Object.keys(DATA.revenue||{}).filter(y=>/^\d{4}$/.test(y)).sort();
  const matrix=ys.map(y=>Array.from({length:12},(_,i)=>getMonthData(y,i).r));
- const values=matrix.flat().filter(Number.isFinite),max=Math.max(1,...values);
+
  const means=Array.from({length:12},(_,i)=>{const vs=matrix.map(row=>row[i]).filter(Number.isFinite);return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null});
  const names='Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez'.split(' ');
  const year=Number(now.slice(0,4))+1;
@@ -1761,8 +1769,10 @@ function renderProjections(){
  field('amount').textContent='Selecione um mês para ver a receita exata.';
  field('map').innerHTML='<table aria-label="Receita mensal em milhares de reais"><thead><tr><th>Ano</th>'+names.map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>'+[...matrix,means].map((row,j)=>'<tr><th>'+(ys[j]||'Média')+'</th>'+row.map((v,i)=>{
  if(!Number.isFinite(v))return '<td style="background:var(--bg);font-size:11px">Pendente</td>';
- const level=Math.min(4,Math.floor(5*Math.max(0,v)/max)),desc=names[i]+' · '+(ys[j]||'Média')+' · '+brl(v);
- return '<td style="background:'+['#edf4ff','#c9dfff','#93bcff','#2863ce','#143e94'][level]+';color:'+(level>=3?'white':'#10264b')+'"><button type="button" title="'+desc+'" aria-label="'+desc+'">'+(v/1000).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'</button></td>'
+ const diff=Math.round((v-means[i])*100000),limit=Math.round(Math.abs(means[i])*10000);
+ const [cls,status]=j===ys.length?['','']:diff>limit?['pj-good','Bom']:diff< -limit?['pj-low','Ruim']:['pj-mid','Regular'];
+ const desc=names[i]+' · '+(ys[j]||'Média')+' · '+brl(v)+(status?' · '+status+' · Média de '+brl(means[i]):'');
+ return '<td class="'+cls+'"><button type="button" title="'+desc+'" aria-label="'+desc+'">'+(v/1000).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'</button></td>'
  }).join('')+'</tr>').join('')+'</tbody></table>';
  field('map').onclick=e=>{if(e.target.title)field('amount').textContent=e.target.title}
 }
