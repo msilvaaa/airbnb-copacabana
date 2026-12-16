@@ -486,7 +486,7 @@ svg.cost-ring text{color:inherit;fill:currentColor!important}
 <script>document.body.classList.add('waiting')</script>
 <div class="app">
 <div class="topbar"><div id="syncStatus" role="status">Carregando dados do dashboard…</div><div class="brand"><div class="brand-title"><div class="title">Airbnb - Copacabana Rio de Janeiro</div><div class="rating-line"><span class="rating" id="mainRating">★ Pendente</span><span class="rating-reviews" id="ratingReviewCount">Avaliações pendentes</span></div><div class="rating-goals"><span id="ratingGoalNext"></span><span id="ratingGoalFive"></span></div><div class="subtitle"></div></div></div><div class="actions"><button class="action primary" id="editBtn">✎ Editar dados</button><button class="action" id="printBtn">⎙ Imprimir</button><button class="action" id="themeBtn">☾</button></div></div>
-<div class="nav"><button class="tab active" data-tab="overview">Visão geral</button><button class="tab" data-tab="balance">Balanço</button><button class="tab" data-tab="costs">Custos</button><button class="tab" data-tab="finance">Financiamento</button><button class="tab" data-tab="projections">Projeções</button><button class="tab" data-tab="data">Dados</button></div>
+<div class="nav"><button class="tab active" data-tab="overview">Visão geral</button><button class="tab" data-tab="balance">Balanço</button><button class="tab" data-tab="costs">Custos</button><button class="tab" data-tab="finance">Financiamento</button><button class="tab" data-tab="projections">Projeções</button><button type="button" class="sheet-link" data-sheet="reservas"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>Reservas</button><button type="button" class="sheet-link" data-sheet="porta"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>Controle porta</button></div>
 <div class="controls"><div class="ctrl"><label>Ano</label><select id="yearSelect" autocomplete="off"></select></div><div class="ctrl month-filter-ctrl"><label>Mês</label><select id="monthSelect" autocomplete="off"><option value="all">Todos os meses</option></select></div><div class="ctrl"><label>Mês inicial</label><select id="monthStartSelect" autocomplete="off"></select></div><div class="ctrl"><label>Mês final</label><select id="monthEndSelect" autocomplete="off"></select></div><div class="ctrl"><label>Visão</label><select id="viewSelect" autocomplete="off"><option value="annual">Anual</option><option value="monthly">Mensal</option></select></div><div class="compare-row"><button id="compareBtn" class="compare-btn" type="button">⇄ Comparar</button></div></div><div class="period-note">O período selecionado é aplicado às abas financeiras. Na visão <strong>Mensal</strong>, você vê os meses do intervalo; na visão <strong>Anual</strong>, compara os anos usando somente esse mesmo período.</div>
 
 <section id="tab-overview"><div class="kpis" id="kpis"></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title" id="mainTitle">Evolução anual</div><div class="card-sub">Receita, custos e balanço operacional</div></div><span class="badge period-badge" id="coverageBadge">Pendente</span></div><div class="legend" id="mainLegend"></div><div class="chart" id="mainChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Receita por ano</div><div class="card-sub">Histórico disponível na base</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="annualRevenueChart"></div></div></div><div class="grid3"><div class="card"><div class="card-head"><div><div class="card-title">Composição dos custos fixos</div><div class="card-sub">Categorias registradas no período</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="fixedMixChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Manutenção</div><div class="card-sub">Evolução do gasto registrado</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="maintenanceChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Destaques</div><div class="card-sub">Principais movimentos</div></div></div><div class="insights" id="insights"></div></div></div><div class="card"><div class="card-head"><div><div class="card-title">Leitura executiva</div><div class="card-sub" id="executiveText">Pendente</div></div></div></div></section>
@@ -2377,4 +2377,57 @@ startDashboard();
 </script>
 
 
+<style>
+.nav:has(.sheet-link){flex-wrap:wrap}
+.sheet-link,#sheet-access button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 13px;cursor:pointer;font:inherit;font-weight:750;font-size:14px;border-radius:11px;border:1px solid var(--line)}
+.sheet-link{background:#dff8ed;color:#006b4c;border-color:#98dcc4;white-space:nowrap}
+.sheet-link:hover{background:#c4f3df}
+#sheet-access{width:min(420px,94vw);border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);padding:25px;box-shadow:var(--shadow)}
+#sheet-access::backdrop{background:#10234185;backdrop-filter:blur(3px)}
+#sheet-access h2{margin:12px 0 5px;font-size:22px}
+#sheet-access p{font-size:14px;color:var(--muted);margin:6px 0 18px}
+#sheet-access label{font-weight:bold;font-size:13px}
+#sheet-pin{padding:12px;border-radius:11px;display:block;width:100%;margin:6px 0 10px;font-size:17px;color:var(--ink);background:var(--bg);border:1px solid var(--line)}
+#sheet-error{font-size:14px;color:var(--red)}
+#sheet-access button{background:var(--bg);color:var(--ink)}
+#sheet-access button[type=submit]{background:#235eed;color:white;flex:1}
+@media print{.sheet-link,#sheet-access{display:none!important}}
+</style>
+<dialog id="sheet-access" aria-labelledby="sheet-title"><form autocomplete="off">
+<div style="display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#def8ec;color:#047458"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg></div>
+<h2 id="sheet-title"></h2><p>A planilha <b id="sheet-name"></b> será aberta em uma nova aba do Google Sheets.</p>
+<label for="sheet-pin">Senha de acesso</label><input type="password" id="sheet-pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" required autocomplete="off" placeholder="Digite 4 números" autofocus>
+<div role="alert" id="sheet-error"></div><div style="display:flex;gap:10px;margin-top:18px"><button type="button">Cancelar</button><button type="submit">Abrir planilha ↗</button></div>
+</form></dialog>
+<script>
+(()=>{
+const get=id=>document.getElementById('sheet-'+id),dialog=get('access'),pin=get('pin'),error=get('error'),submit=dialog.querySelector('[type=submit]');
+let key,request;
+for(const button of document.querySelectorAll('.sheet-link'))button.onclick=()=>{
+ key=button.dataset.sheet;
+ get('title').textContent=key==='porta'?'Acessar controle da porta':'Acessar reservas';
+ get('name').textContent=key==='porta'?'Controle porta':'Reservas_2026';
+ pin.value='';error.textContent='';dialog.showModal();pin.focus()
+};
+dialog.querySelector('button').onclick=()=>dialog.close();
+dialog.onclose=()=>{pin.value='';request?.abort()};
+dialog.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();if(submit.disabled)return;
+ const tab=window.open('about:blank','_blank');
+ if(tab){tab.opener=null;tab.document.title='Verificando acesso';tab.document.body.textContent='Verificando acesso…'}
+ const body=JSON.stringify({key,pin:pin.value});pin.value='';submit.disabled=true;error.textContent='';
+ request=new AbortController();
+ try{
+ const res=await fetch('/api/planilhas',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:request.signal,cache:'no-store'});
+ if(!res.ok)throw new Error(String(res.status));
+ const {url}=await res.json();
+ if(!url.startsWith('https://docs.google.com/spreadsheets/d/')||!dialog.open)throw Error();
+ if(tab&&!tab.closed)tab.location.replace(url);else location.assign(url);
+ dialog.close()
+ }catch(err){
+ tab?.close();if(dialog.open){error.textContent=err.message==='401'?'Senha incorreta. Tente novamente.':err.message==='429'?'Limite de tentativas atingido. Tente novamente em 15 minutos.':'Não foi possível verificar o acesso. Tente novamente.';pin.focus()}
+ }finally{submit.disabled=false;request=null}
+}
+})();
+</script>
 </body></html>
