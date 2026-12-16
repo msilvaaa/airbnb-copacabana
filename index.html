@@ -1813,13 +1813,22 @@ function updateLoggedUser(){
 
 let requestedField='';
 let sheetTarget='';
+function resetSheetLogin(){
+  if(!sheetTarget)return;
+  qs('loginModal').classList.remove('open');
+  qs('loginPass').value='';
+  qs('loginError').textContent='';
+  qs('loginBtn').disabled=false;
+  sheetTarget='';
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)resetSheetLogin()});
 document.querySelectorAll('.sheet-link').forEach(button=>button.addEventListener('click',()=>openEditor('',button.dataset.sheet)));
 function openEditor(field,sheet=''){
  sheetTarget=sheet;
  const name=sheet==='porta'?'Porta':'Reservas';
  qs('loginForm').querySelector('.login-brand strong').textContent=sheet?'Acessar '+name:'Acesso ao editor';
- qs('loginForm').querySelector('p').textContent=sheet?'Use o mesmo e-mail e senha de Editar dados para abrir a planilha em uma nova aba.':'Entre com seu e-mail e senha do Neon para editar os dados do dashboard.';
- qs('loginBtn').textContent=sheet?'Abrir planilha ↗':'Entrar';
+ qs('loginForm').querySelector('p').textContent=sheet?'Use o mesmo e-mail e senha de Editar dados.':'Entre com seu e-mail e senha do Neon para editar os dados do dashboard.';
+ qs('loginBtn').textContent=sheet?'Abrir':'Entrar';
  qs('loginPass').type='password';
  qs('loginPass').value='';
 requestedField=typeof field==='string'?field:'';qs('saveEditBtn').disabled=false;qs('loginError').textContent='';qs('loginModal').classList.add('open');setTimeout(()=>{const u=qs('loginUser');if(!u.value){try{u.value=localStorage.getItem('dashboard_login_username')||''}catch(e){}}u.focus()},50)}
@@ -1861,8 +1870,6 @@ async function authenticateEditor(){
   const destination=sheetTarget;
   if(!qs('loginUser').value.trim()||!qs('loginPass').value){qs('loginError').textContent='Informe seu e-mail e senha.';return}
   qs('loginBtn').disabled=true;
-  const popup=destination?window.open('about:blank','_blank'):null;
-  if(popup){popup.opener=null;popup.document.body.textContent='Verificando acesso…'}
 
   const u=qs('loginUser').value.trim(),p=qs('loginPass').value;
   qs('loginError').textContent='Entrando...';
@@ -1881,9 +1888,10 @@ async function authenticateEditor(){
       if(!result.ok)throw Error('Não foi possível autorizar a planilha. Confira seu acesso.');
       const {url}=await result.json();
       if(!url?.startsWith('https://docs.google.com/spreadsheets/d/'))throw Error('Planilha indisponível.');
-      if(!qs('loginModal').classList.contains('open')||sheetTarget!==destination){popup?.close();return}
+      if(!qs('loginModal').classList.contains('open')||sheetTarget!==destination)return;
       qs('loginModal').classList.remove('open');updateLoggedUser();
-      if(popup&&!popup.closed)popup.location.replace(url);else location.assign(url);
+      resetSheetLogin();
+      location.assign(url);
       return;
     }
     await loadCloudOverrides(false);renderAll();
@@ -1913,7 +1921,7 @@ async function authenticateEditor(){
     }
     qs('editModal').classList.add('open');
   }catch(e){
-    popup?.close();
+
     const detail=e?.message?String(e.message):'Falha ao autenticar';
     qs('loginError').textContent=e?.status?('Falha no Neon Auth ('+e.status+'): '+detail):detail;
     console.error('Neon Auth login error:',e);
