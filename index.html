@@ -485,7 +485,7 @@ svg.cost-ring text{color:inherit;fill:currentColor!important}
 
 <script>document.body.classList.add('waiting')</script>
 <div class="app">
-<div class="topbar"><div id="syncStatus" role="status">Carregando dados do dashboard…</div><div class="brand"><div class="brand-title"><div class="title">Airbnb - Copacabana Rio de Janeiro</div><div class="rating-line"><span class="rating" id="mainRating">★ Pendente</span><span class="rating-reviews" id="ratingReviewCount">Avaliações pendentes</span></div><div class="rating-goals"><span id="ratingGoalNext"></span><span id="ratingGoalFive"></span></div><div class="subtitle"></div></div></div><div class="actions"><div id="air-summary"><div><b>Disponíveis</b><strong id="market-top-pct">Pendente</strong><span id="market-top-count">Pendente</span></div><div><b>Indisponíveis</b><strong id="market-top-off">Pendente</strong><span id="market-top-offcount">Pendente</span></div></div><button class="action primary" id="editBtn">✎ Editar dados</button><button class="action" id="printBtn">⎙ Imprimir</button><button class="action" id="themeBtn">☾</button></div></div>
+<div class="topbar"><div id="syncStatus" role="status">Carregando dados do dashboard…</div><div class="brand"><div class="brand-title"><div class="title">Airbnb - Copacabana Rio de Janeiro</div><div class="rating-line"><span class="rating" id="mainRating">★ Pendente</span><span class="rating-reviews" id="ratingReviewCount">Avaliações pendentes</span></div><div class="rating-goals"><span id="ratingGoalNext"></span><span id="ratingGoalFive"></span></div><div class="subtitle"></div></div></div><div class="actions"><div id="air-summary"><div><b>Livres</b><strong id="market-top-pct">Pendente</strong><span id="market-top-count">Pendente</span></div><div><b>Ocupados</b><strong id="market-top-off">Pendente</strong><span id="market-top-offcount">Pendente</span></div></div><button class="action primary" id="editBtn">✎ Editar dados</button><button class="action" id="printBtn">⎙ Imprimir</button><button class="action" id="themeBtn">☾</button></div></div>
 <div class="nav"><button class="tab active" data-tab="overview">Visão geral</button><button class="tab" data-tab="balance">Balanço</button><button class="tab" data-tab="costs">Custos</button><button class="tab" data-tab="finance">Financiamento</button><button class="tab" data-tab="market">Ocupação</button><button class="tab" data-tab="data">Dados</button></div>
 <div class="controls"><div class="ctrl"><label>Ano</label><select id="yearSelect" autocomplete="off"></select></div><div class="ctrl month-filter-ctrl"><label>Mês</label><select id="monthSelect" autocomplete="off"><option value="all">Todos os meses</option></select></div><div class="ctrl"><label>Mês inicial</label><select id="monthStartSelect" autocomplete="off"></select></div><div class="ctrl"><label>Mês final</label><select id="monthEndSelect" autocomplete="off"></select></div><div class="ctrl"><label>Visão</label><select id="viewSelect" autocomplete="off"><option value="annual">Anual</option><option value="monthly">Mensal</option></select></div><div class="compare-row"><button id="compareBtn" class="compare-btn" type="button">⇄ Comparar</button></div></div><div class="period-note">O período selecionado é aplicado às abas financeiras. Na visão <strong>Mensal</strong>, você vê os meses do intervalo; na visão <strong>Anual</strong>, compara os anos usando somente esse mesmo período.</div>
 <section id="tab-market" class="hidden">
@@ -521,18 +521,14 @@ body.dark #tab-market .closed{color:#ff9191}
 </style>
 <div class="card-title">Ocupação · Copacabana</div>
 <p id="market-state" role="status">Consultando dados…</p>
-<div id="market-body" hidden>
+<div id="market-body">
 <div class="pair">
-<div class="card"><div><div class="card-title">Airbnb · Copacabana</div>
-<p id="market-date"></p><div class="split"><div><b>Disponíveis</b><div class="big free" id="market-pct"></div><span id="market-count"></span></div><div><b>Indisponíveis</b><div class="big closed" id="market-off"></div><span id="market-offcount"></span></div></div>
-<p><strong id="market-snapshot"></strong> A disponibilidade pode ter mudado. Indisponíveis incluem reservas e bloqueios dos anfitriões.</p>
-</div><div class="card-sub"><a href="https://insideairbnb.com/get-the-data/" target="_blank" rel="noopener">Inside Airbnb</a> · <span id="market-air"></span></div></div>
+<div class="card"><div><div class="card-title">PriceLabs · Copacabana</div><p id="pl-date"></p><div class="split"><div><b>Livres</b><div class="big free" id="pl-free"></div></div><div><b>Ocupados</b><div class="big closed" id="pl-occupied"></div></div></div><p>Estimativa para imóveis de 1 quarto próximos ao Posto 6.</p></div><div class="card-sub" id="pl-source"></div></div>
 <div class="card"><div><div class="card-title">Hotéis · Leme e Copacabana</div>
 <p id="market-title"></p><div class="split"><div><b>Disponíveis</b><div class="big free" id="market-hotel-free"></div><span>Estimativa</span></div><div><b>Indisponíveis</b><div class="big closed" id="market-hotel"></div><span>Ocupação divulgada</span></div></div>
 <p>A disponibilidade é estimada subtraindo a ocupação de 100%. Vale apenas para o período pesquisado e não confirma quartos à venda.</p>
 </div><div class="card-sub"><a id="market-link" target="_blank" rel="noopener">HotéisRIO</a> · <span id="market-source"></span></div></div>
 </div>
-<div class="card"><div class="card-title">Disponibilidade no Airbnb · 30 dias</div><p><strong id="market-range"></strong> · Toque em uma data para ver as quantidades.</p><div id="market-days"></div></div>
 <div class="card" style="margin-top:16px"><div class="card-title">PriceLabs · Ocupação do mercado · 15 dias</div>
 <p>Posto 6, Copacabana · Imóveis próximos de 1 quarto · Amostra inicial de 304 anúncios do Airbnb</p>
 <p id="pl-status"></p><div id="pl-days" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:10px"></div>
@@ -2198,7 +2194,7 @@ startDashboard();
  let current,sequence=0;
  function merge(data){
  if(!current)current=data;
- for(const name of ['air','hotel']){
+ for(const name of ['hotel']){
  const stamp=x=>x.date+x.checked+(x.checkedTime||'');
  if(stamp(data[name])>=stamp(current[name]))current[name]=data[name];
  }
@@ -2212,7 +2208,7 @@ startDashboard();
  return res.json();
  };
  const fresh=live?read('/api/ocupacao').catch(()=>null):null;
- el('state').textContent=live?'Consultando Inside Airbnb e HotéisRIO…':'Carregando dados salvos…';
+ el('state').textContent=live?'Consultando HotéisRIO…':'Carregando dados salvos…';
  try{
  const data=await read('/mercado.json');
  if(id!==sequence)return;
@@ -2220,17 +2216,17 @@ startDashboard();
  el('state').textContent='Consulta diária agendada para 7h17 (Rio).';
  }catch{if(id===sequence)el('state').textContent='Falha ao carregar os dados salvos.'}
  if(!live||id!==sequence)return;
- el('state').textContent='Consultando Inside Airbnb e HotéisRIO…';
+ el('state').textContent='Consultando HotéisRIO…';
  try{
  const data=await fresh;
  if(!data)throw Error();
  if(id!==sequence)return;
  merge(data);
- const failed=data.errors.map(k=>k==='air'?'Inside Airbnb':'HotéisRIO');
+ const failed=data.errors.filter(k=>k==='hotel').map(()=>'HotéisRIO');
  el('state').textContent=failed.length?'Consulta indisponível em '+failed.join(' e ')+'. Mantidos os últimos dados dessas fontes.':'Fontes consultadas. Cada indicador reflete a data da base ou da pesquisa.';
  }catch{if(id===sequence)el('state').textContent='Falha na consulta ao abrir. Confira as datas dos últimos dados disponíveis.'}
  }
- function render({air,hotel}){
+ function render({hotel}){
  try{
  const start=today();
  const occupied=parseFloat(String(hotel.pct).replace(',','.'));
@@ -2241,43 +2237,7 @@ startDashboard();
  if(hotel.url.startsWith('https://sindhoteisrj.com.br/noticias/'))el('link').href=hotel.url;
  const consulted=x=>fmt(x.checked)+(x.checkedTime?' às '+x.checkedTime+' (Rio)':'');
  el('source').textContent='Publicação em '+fmt(hotel.date)+' · Consulta em '+consulted(hotel);
- el('air').textContent='Base de '+fmt(air.date)+' · Consulta em '+consulted(air);
- const keys=Array.from({length:30},(_,i)=>new Date(Date.parse(start)+i*86400000).toISOString().slice(0,10));
- el('range').textContent=fmt(start)+' a '+fmt(keys[29]);
- el('snapshot').textContent='Dados de '+fmt(air.date)+'.';
- const days=el('days');
- const expanded=new Set([...days.querySelectorAll('details[open]')].map(d=>d.dataset.day));
- days.replaceChildren();
- const num=x=>x.toLocaleString('pt-BR');
- const pct=(x,n)=>n?(100*x/n).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'Pendente';
- for(const key of keys){
- const [closed,n]=air.days[key]||[0,0], available=n-closed;
- const free=pct(available,n), off=pct(closed,n);
- if(key===start){
- el('date').textContent='Hoje · '+fmt(key)+(n?' · '+num(n)+' anúncios':' · Sem dados');
- el('pct').textContent=free;
- el('count').textContent=n?num(available)+' anúncios':'Pendente';
- el('off').textContent=off;
- el('offcount').textContent=n?num(closed)+' anúncios':'Pendente';
- for(const id of ['pct','count','off','offcount'])el('top-'+id).textContent=el(id).textContent;
-
- }
- const item=document.createElement('article');
- item.innerHTML='<strong>'+(key===start?'Hoje · ':'')+fmt(key)+'</strong>'+(n?
- '<div>Disponíveis <b class="free">'+free+'</b></div><div>Indisponíveis <b class="closed">'+off+'</b></div>':'<div>Sem dados</div>');
- if(n){
- const details=document.createElement('details');
- details.dataset.day=key;
- details.open=expanded.has(key);
- details.innerHTML='<summary>'+item.innerHTML+'</summary><div class="numbers"><div>Disponíveis <b class="free">'+num(available)+'</b></div><div>Indisponíveis <b class="closed">'+num(closed)+'</b></div><div>Total de anúncios <b>'+num(n)+'</b></div></div>';
- item.replaceChildren(details);
- }
- days.append(item);
- }
- el('body').hidden=false;
  }catch{
- for(const id of ['pct','count','off','offcount'])el('top-'+id).textContent='Pendente';
-
  el('state').textContent='Falha ao consultar os dados de ocupação. Clique em Ocupação para tentar novamente.'}
  }
  document.querySelector('[data-tab="market"]').addEventListener('click',()=>{if(!current)refresh(true)});
@@ -2358,6 +2318,14 @@ const fmt=d=>d.split('-').reverse().join('/');
 function render(warning=''){
  const start=today();
  const overdue=active.start<start;
+ const v=active.days[start],valid=Number.isFinite(v)&&v>=0&&v<=100;
+ const top=(id,value)=>document.getElementById('market-top-'+id).textContent=value;
+ const pct=n=>valid?n.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%':'Pendente';
+ el('date').textContent='Hoje · '+fmt(start);
+ el('source').textContent='PriceLabs · Base de '+fmt(active.start)+(overdue?' · Aguardando atualização':'');
+ top('pct',el('free').textContent=pct(100-v));
+ top('off',el('occupied').textContent=pct(v));
+ top('count','PriceLabs');top('offcount',fmt(start).slice(0,5));
  el('status').textContent=warning+(overdue?'Aguardando a coleta de hoje. ':'')+'Calendário a partir de '+fmt(active.start)+' · '+(active.updated?'Importado em '+new Date(active.updated).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'})+' (Rio)':'Importado em 16/12/2026')+' · Consulta diária agendada às 8h (Rio)';
  el('days').replaceChildren();
  for(let i=0;i<15;i++){
