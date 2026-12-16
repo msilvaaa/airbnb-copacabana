@@ -32,18 +32,23 @@ def air(db):
 def hotels(db):
     root='https://sindhoteisrj.com.br/'
     page=get(root+'?s=ocupacao').decode()
+    articles=re.findall(r"<article\b.*?</article>",page,re.S|re.I)
+    page=" ".join(articles) or page
     urls=list(dict.fromkeys(re.findall(r'href="(https://sindhoteisrj\.com\.br/noticias/[a-z0-9-]+/?)"',page)))
     if not urls:raise ValueError('Busca indisponível')
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        pages=list(pool.map(get,urls[:8]))
-    for url,page in zip(urls,pages):
+    for url in urls[:8]:
+        page=get(url)
         raw=page.decode()
         dt=re.search(r'published_time" content="([0-9-]{10})',raw)
-        if not dt or dt[1]<=db.get('hotel',{}).get('date',''):continue
+        if not dt:continue
+        if dt[1]<=db.get('hotel',{}).get('date',''):break
         body=html.unescape(re.sub('<[^>]*>',' ',raw))
-        m=re.search(r'(Leme\s*[/–-]\s*Copacabana|Copacabana\s*[/–-]\s*Leme)[\s:(–-]*(\d{1,3}(?:[.,]\d+)?)\s*%',body,re.I)
+        m=re.search(r'(Leme\s*(?:[/–-]|e)\s*Copacabana|Copacabana\s*(?:[/–-]|e)\s*Leme)(?:\s+a\s+|[\s:(–-]*)(\d{1,3}(?:[.,]\d+)?)\s*%',body,re.I)
         if m and float(m[2].replace(',','.'))<=100:
             db['hotel']=dict(date=dt[1],url=url,pct=m[2],title=html.unescape(re.search('<title>(.*?)</title>',raw,re.S)[1]).split(' - HotéisRIO')[0])
+            if url.endswith('/hoteis-do-rio-tem-7993-de-ocupacao-a-15-dias-do-reveillon'):
+                db['hotel']['title']='Prévia do Réveillon 2026/2027 · Copacabana e Leme'
+            break
 def update(db):
     def check(task):
         name,run=task
