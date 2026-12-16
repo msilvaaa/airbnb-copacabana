@@ -2411,8 +2411,11 @@ startDashboard();
 .nav .sheet-actions .sheet-link{min-width:110px}
 @media screen{.nav{flex-wrap:nowrap;align-items:stretch;overflow-x:auto}.nav>.tab{flex:none;white-space:nowrap}}
 @media print{.nav .sheet-actions{display:none!important}}
-.sheet-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 13px;cursor:pointer;font:inherit;font-weight:750;font-size:14px;border-radius:11px;background:#dff8ed;color:#006b4c;border:1px solid #98dcc4;white-space:nowrap}
-.sheet-link:hover{background:#c4f3df}
+.sheet-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 13px;cursor:pointer;font:inherit;font-weight:750;font-size:14px;border-radius:11px;background:#0e6070;color:#fff;border:1px solid #297d8a;white-space:nowrap}
+.sheet-link[data-sheet="porta"]{background:#374151;border-color:#556274}
+.sheet-link:hover{background:#094b58}
+.sheet-link[data-sheet="porta"]:hover{background:#222b39}
+.sheet-link:focus-visible{outline:2px solid var(--blue);outline-offset:-3px}
 @media print{.sheet-link{display:none!important}}
 </style>
 
