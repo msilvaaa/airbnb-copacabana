@@ -1873,7 +1873,18 @@ async function authenticateEditor(){
 
   const u=qs('loginUser').value.trim(),p=qs('loginPass').value;
   qs('loginError').textContent='Entrando...';
+  let pendingTab;
   try{
+    if(destination&&!matchMedia('(max-width: 767px), (pointer: coarse) and (hover: none)').matches){
+      pendingTab=window.open('about:blank','_blank');
+      if(!pendingTab){
+        qs('loginError').textContent='Permita pop-ups para este site e tente novamente.';
+        return;
+      }
+      pendingTab.opener=null;
+      pendingTab.document.title='Abrindo planilha';
+      pendingTab.document.body.textContent='Verificando acesso à planilha…';
+    }
     await neonAuthRequest('sign-in/email',{method:'POST',body:JSON.stringify({email:u,password:p,rememberMe:true})});
     const session=await neonAuthRequest('get-session',{method:'GET'});
     const user=session?.user||session?.session?.user;
@@ -1891,8 +1902,10 @@ async function authenticateEditor(){
       if(!qs('loginModal').classList.contains('open')||sheetTarget!==destination)return;
       qs('loginModal').classList.remove('open');updateLoggedUser();
       resetSheetLogin();
-      if(matchMedia('(max-width: 767px), (pointer: coarse) and (hover: none)').matches) openSheetViewer(url,destination);
-      else location.assign(url);
+      if(pendingTab){
+        if(!pendingTab.closed)pendingTab.location.replace(url);
+        pendingTab=null;
+      }else openSheetViewer(url,destination);
       return;
     }
     await loadCloudOverrides(false);renderAll();
@@ -1927,7 +1940,7 @@ async function authenticateEditor(){
     qs('loginError').textContent=e?.status?('Falha no Neon Auth ('+e.status+'): '+detail):detail;
     console.error('Neon Auth login error:',e);
     qs('loginPass').focus();
-  }finally{qs('loginBtn').disabled=false}
+  }finally{qs('loginBtn').disabled=false;pendingTab?.close()}
 }
 function refreshEditorSession(){
   return neonAuthRequest('get-session',{method:'GET'}).then(session=>{
