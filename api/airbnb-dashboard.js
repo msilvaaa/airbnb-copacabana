@@ -105,6 +105,13 @@ module.exports = async function handler(req, res) {
 
   const isPublicRead = req.method === "GET" && (req.query?.public === "1" || req.query?.public === "true");
 
+  if (isPublicRead && req.query?.neighborhood==='1') {
+    try {
+      const [table]=await sql`SELECT to_regclass('public.airbnb_neighborhood') AS name`;
+      const rows=table.name?await sql`SELECT snapshot FROM public.airbnb_neighborhood WHERE id=1`:[];
+      return setJson(res,200,{snapshot:rows[0]?.snapshot||null});
+    } catch { return setJson(res,503,{error:'Consulta indisponível'}); }
+  }
   if (isPublicRead) {
     try {
       const [rows, ratings] = await Promise.all([
@@ -145,6 +152,22 @@ module.exports = async function handler(req, res) {
     body = body || {};
 
     if (req.method === "POST") {
+      if (body.neighborhood) {
+        const {days,base}=body.neighborhood;
+        const dates=Object.keys(days||{}).sort();
+        const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
+        if(!dates.length||dates.length>400||dates[0]>today||dates.at(-1)<today||dates[0]<'2026-12-16'||dates.some((d,i)=>
+          !/^\d{4}-\d\d-\d\d$/.test(d)||!Number.isFinite(Date.parse(d))||new Date(d).toISOString().slice(0,10)!==d||
+          (i>0&&Date.parse(d)-Date.parse(dates[i-1])!==86400000)||!Number.isFinite(days[d])||days[d]<0||days[d]>100))
+          return setJson(res,400,{error:'Datas ou percentuais inválidos'});
+        const snapshot={days,start:dates[0],updated:new Date().toISOString()};
+        await sql`CREATE TABLE IF NOT EXISTS public.airbnb_neighborhood(id integer PRIMARY KEY,snapshot jsonb NOT NULL)`;
+        const rows=await sql`INSERT INTO public.airbnb_neighborhood AS n VALUES(1,${JSON.stringify(snapshot)}::jsonb)
+          ON CONFLICT(id) DO UPDATE SET snapshot=excluded.snapshot
+          WHERE n.snapshot->>'updated'=${String(base||'')} AND n.snapshot->>'start'<=excluded.snapshot->>'start'
+          RETURNING snapshot`;
+        return rows.length?setJson(res,200,rows[0]):setJson(res,409,{error:'Confira a versão mais recente.'});
+      }
       if (body.editorState && typeof body.editorState === "object") {
         const state=body.editorState;
         await sql`
