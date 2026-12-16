@@ -1891,7 +1891,7 @@ async function authenticateEditor(){
       if(!qs('loginModal').classList.contains('open')||sheetTarget!==destination)return;
       qs('loginModal').classList.remove('open');updateLoggedUser();
       resetSheetLogin();
-      location.assign(url);
+      openSheetViewer(url,destination);
       return;
     }
     await loadCloudOverrides(false);renderAll();
@@ -2427,4 +2427,38 @@ startDashboard();
 @media print{.sheet-link{display:none!important}}
 </style>
 
+<style>
+html:has(#sheetViewer[open]){overflow:hidden}
+#sheetViewer{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:none;border-radius:0;background:#e9eef1;overflow:hidden}
+#sheetViewer[open]{display:flex;flex-direction:column}
+#sheetBar{display:flex;align-items:center;gap:14px;background:#102e43;color:white;padding:calc(6px + env(safe-area-inset-top,0px)) 14px 6px;box-shadow:0 2px 8px #102e4322;z-index:2;font:16px Arial,sans-serif;flex:none}
+#sheetBar a,#sheetBar button{font:bold 14px Arial,sans-serif;color:white;text-decoration:none;padding:12px 6px;white-space:nowrap;cursor:pointer;border:none}
+#sheetBar button{background:white;color:#102e43;border-radius:9px;padding-inline:16px;box-shadow:none}
+#sheetBar a{margin-left:auto}
+#sheetBar a:hover,#sheetBar button:hover{text-decoration:underline}
+#sheetBar strong{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sheetViewer iframe{flex:1;min-height:0;width:100%;border:none;background:white}
+@media(max-width:480px){#sheetBar{gap:9px;padding-inline:8px}#sheetBar strong{font-size:13px}#sheetBar button{padding-inline:10px}}
+</style>
+<dialog id="sheetViewer" aria-labelledby="sheetName">
+<div id="sheetBar"><button type="button" id="sheetBack">← Voltar</button><strong id="sheetName"></strong><a id="sheetExternal" target="_blank" rel="noopener noreferrer" title="Abrir no Google Planilhas">Abrir ↗</a></div>
+</dialog>
+<script>
+const sheetViewerDialog=document.getElementById('sheetViewer');
+function openSheetViewer(url,destination){
+  const title=destination==='porta'?'Porta':'Reservas';
+  document.getElementById('sheetName').textContent=title;
+  document.getElementById('sheetExternal').href=url;
+  const frame=document.createElement('iframe');
+  frame.title=title;
+  frame.src=url.replace(/\/edit(?=[?#]|$)/,'/preview');
+  sheetViewerDialog.append(frame);
+  sheetViewerDialog.showModal();
+}
+document.getElementById('sheetBack').onclick=()=>sheetViewerDialog.close();
+sheetViewerDialog.addEventListener('close',()=>{
+  sheetViewerDialog.querySelector('iframe')?.remove();
+  document.getElementById('sheetExternal').removeAttribute('href');
+});
+</script>
 </body></html>
