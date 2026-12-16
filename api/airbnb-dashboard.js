@@ -193,38 +193,32 @@ module.exports = async function handler(req, res) {
       if (!Number.isInteger(ano) || ano < 2021 || !Number.isInteger(mes) || mes < 0 || mes > 11 || !Number.isFinite(valor) || !tipo) {
         return setJson(res, 400, { error: "Invalid row" });
       }
-      if (tipo === 'fixedCategory') {
-        // Salva somente a categoria. O total de custos fixos é calculado no
-        // cliente preservando todos os demais componentes do mês.
-        await sql`
-          DELETE FROM public.airbnb_dashboard
-          WHERE user_id = ${user.id}::uuid
-            AND ano = ${ano}
-            AND mes = ${mes}
-            AND tipo = 'fixedCategory'
-            AND COALESCE(categoria, '') = ${categoria}
-        `;
-        const categoryRows = await sql`
-          INSERT INTO public.airbnb_dashboard (user_id, ano, mes, valor, tipo, categoria)
-          VALUES (${user.id}::uuid, ${ano}, ${mes}, ${valor}, 'fixedCategory', ${categoria})
-          RETURNING id, ano, mes, valor, tipo, categoria
-        `;
-        return setJson(res, 200, { row: categoryRows[0] || null });
-      }
-      const rows = await sql`
-        WITH deleted AS (
-          DELETE FROM public.airbnb_dashboard
-          WHERE user_id = ${user.id}::uuid
-            AND ano = ${ano}
-            AND mes = ${mes}
-            AND tipo = ${tipo}
-            AND COALESCE(categoria, '') = ${categoria}
-        )
-        INSERT INTO public.airbnb_dashboard (user_id, ano, mes, valor, tipo, categoria)
-        VALUES (${user.id}::uuid, ${ano}, ${mes}, ${valor}, ${tipo}, ${categoria})
-        RETURNING id, ano, mes, valor, tipo, categoria
-      `;
-      return setJson(res, 200, { row: rows[0] || null });
+      // Serializa alterações no mesmo mês e rejeita edições de uma versão antiga.
+      const expected = body.expectedId == null ? null : String(body.expectedId);
+      const apartment = tipo === 'fixedCategory' && categoria === 'Apartamento';
+      const [, rows] = await sql.transaction([
+        sql`SELECT pg_advisory_xact_lock(724106, ${ano * 12 + mes}::integer)`,
+        sql`
+          WITH inserted AS (
+            INSERT INTO public.airbnb_dashboard (user_id,ano,mes,valor,tipo,categoria)
+            SELECT ${user.id}::uuid, ${ano}, ${mes}, ${valor}, target.tipo, target.categoria
+            FROM (SELECT ${tipo}::text AS tipo, ${categoria}::text AS categoria UNION ALL SELECT 'financing', '' WHERE ${apartment}::boolean) AS target
+            WHERE TRUE
+              AND (${expected}::text IS NULL OR ${expected}::text = COALESCE((
+                SELECT max(id)::text FROM public.airbnb_dashboard
+                WHERE ano=${ano} AND mes=${mes} AND tipo=${tipo} AND categoria=${categoria}
+              ), '0'))
+            RETURNING id,ano,mes,valor,tipo,categoria
+          ), removed AS (
+            DELETE FROM public.airbnb_dashboard d USING inserted i
+            WHERE d.user_id=${user.id}::uuid AND d.ano=i.ano AND d.mes=i.mes
+              AND d.tipo=i.tipo AND d.categoria=i.categoria AND d.id<i.id
+          )
+          SELECT * FROM inserted WHERE tipo=${tipo} AND categoria=${categoria}
+        `
+      ]);
+      if (!rows.length) return setJson(res,409,{error:'Lançamento alterado em outro dispositivo.'});
+      return setJson(res,200,{row:rows[0], apartmentSynced:apartment});
     }
 
     if (req.method === "PUT") {
