@@ -513,15 +513,15 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 #tab-projections .pj-low{background:#ffc0c0!important;color:#871527!important}
 #pj-key,#pj-map{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 #pj-map{overflow:auto;margin:14px 0}
-#pj-map table{width:100%;min-width:780px;border-collapse:separate;border-spacing:4px;font-variant-numeric:tabular-nums}
-#pj-map :is(th,td){padding:9px 4px;text-align:center;border:0;border-radius:7px;font-size:13px;position:static}
+#pj-map table{table-layout:fixed;width:100%;min-width:940px;border-collapse:separate;border-spacing:4px;font-variant-numeric:tabular-nums}
+#pj-map :is(th,td){box-sizing:border-box;height:44px;vertical-align:middle;white-space:nowrap;padding:0 3px;text-align:center;border:0;border-radius:7px;font-size:13px;position:static}
 #pj-map th{background:var(--bg);color:inherit}
 #pj-map tr th:first-child{position:sticky;left:0;z-index:1}
 #pj-map button{color:inherit;background:none;padding:4px 0;width:100%;border:none;font:inherit;cursor:pointer}
 #pj-map button:focus{outline:2px solid var(--orange)}
 #pj-amount{font-weight:700;min-height:22px;font-size:14px}
 #pj-use{background:transparent;color:inherit;border:1px solid var(--line);padding:8px 12px;border-radius:10px;cursor:pointer;font:inherit;font-size:13px}
-@media print{#pj-map{overflow:visible}#pj-map table{min-width:0;border-spacing:2px}#pj-map :is(td,th){font-size:10px;padding:4px 1px}#pj-use{display:none}}
+@media print{#pj-map{overflow:visible}#pj-map table{min-width:0;border-spacing:2px}#pj-map :is(td,th){height:30px;font-size:10px!important;padding:0 1px}#pj-use{display:none}}
 </style>
 <style>
 #pj-options{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:end;margin:12px 0}
