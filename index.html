@@ -537,13 +537,6 @@ body.dark #tab-market .closed{color:#ff9191}
 <p>Posto 6, Copacabana · Imóveis próximos de 1 quarto · Amostra inicial de 304 anúncios do Airbnb</p>
 <p id="pl-status"></p><div id="pl-days" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:10px"></div>
 <p class="card-sub">Estimativas para hoje e os próximos 14 dias. A amostra pode variar entre consultas.</p></div>
-<div class="card" style="margin-top:16px">
-<div class="card-title">Google Hotéis · Copacabana · 15 dias</div>
-<p>1 quarto · 2 adultos · 1 noite · Menor diária entre as ofertas observadas</p>
-<p class="card-sub" id="gh-info">Consultando ofertas…</p>
-<div id="gh-days" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:10px"></div>
-<p class="card-sub">Selecione uma data para pesquisar no Google Hotéis. Confira as datas e os impostos antes de reservar. A quantidade de hotéis com oferta não indica a taxa de ocupação.</p>
-</div>
 </div>
 </section>
 <section id="tab-overview"><div class="kpis" id="kpis"></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title" id="mainTitle">Evolução anual</div><div class="card-sub">Receita, custos e balanço operacional</div></div><span class="badge period-badge" id="coverageBadge">Pendente</span></div><div class="legend" id="mainLegend"></div><div class="chart" id="mainChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Receita por ano</div><div class="card-sub">Histórico disponível na base</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="annualRevenueChart"></div></div></div><div class="grid3"><div class="card"><div class="card-head"><div><div class="card-title">Composição dos custos fixos</div><div class="card-sub">Categorias registradas no período</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="fixedMixChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Manutenção</div><div class="card-sub">Evolução do gasto registrado</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="maintenanceChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Destaques</div><div class="card-sub">Principais movimentos</div></div></div><div class="insights" id="insights"></div></div></div><div class="card"><div class="card-head"><div><div class="card-title">Leitura executiva</div><div class="card-sub" id="executiveText">Pendente</div></div></div></div></section>
@@ -2422,42 +2415,8 @@ render();refresh();
 })();
 </script>
 <script>
-(()=>{
-const rio=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(d);
-const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
-let last=0;
-async function hotels(){
- const start=rio(new Date()),root=document.getElementById('gh-days');
- if(!root||document.hidden||Date.now()-last<60000)return;
- last=Date.now();
- let days={},error=false;
- try{const res=await fetch('/ofertas-google.json',{cache:'no-store',signal:AbortSignal.timeout(9000)});
- if(!res.ok)throw Error();days=(await res.json()).days||{}}catch{error=true}
- const date=i=>new Date(Date.parse(start)+86400000*i).toISOString().slice(0,10);
- const fmt=d=>d.split('-').reverse().join('/');
- const cards=[];let fresh=0;
- for(let i=0;i<15;i++){
- const d=date(i),r=days[d],a=document.createElement('a');
- a.href='https://www.google.com/travel/hotels?hl=pt-BR&curr=BRL&q='+encodeURIComponent('Hotéis em Copacabana, Rio de Janeiro, de '+fmt(d)+' a '+fmt(date(i+1))+' para 2 adultos, 1 quarto');
- a.target='_blank';a.rel='noopener noreferrer';
- a.style.cssText='display:grid;gap:5px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:inherit;text-decoration:none';
- const add=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;a.append(e);return e};
- add('strong',(i?'':'Hoje · ')+fmt(d).slice(0,5));
- if(r&&Number.isFinite(r.min)&&r.min>0&&Number.isInteger(r.count)&&r.count>0&&Number.isFinite(Date.parse(r.checked))){
- const time=new Date(r.checked);if(rio(time)===start)fresh++;
- add('strong',money.format(r.min));add('small',r.count+(r.count===1?' hotel':' hotéis')+' com oferta');
- add('small','Consulta em '+time.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'}));
- }else add('span','Preço pendente');
- add('strong','Pesquisar ↗').style.color='var(--orange)';cards.push(a)
- }
- root.replaceChildren(...cards);
- document.getElementById('gh-info').textContent=error?'Falha ao carregar as tarifas.':fresh?fresh+' de 15 datas com ofertas verificadas hoje (Rio).':'Sem tarifas verificadas hoje. Os links de pesquisa estão disponíveis.';
-}
 window.addEventListener('load',()=>{
  if(location.hash==='#ocupacao')document.querySelector('.tab[data-tab="market"]')?.click();
- hotels()
 });
-document.addEventListener('visibilitychange',hotels);setInterval(hotels,300000);
-})();
 </script>
 </body></html>
