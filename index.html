@@ -513,15 +513,15 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 #tab-projections .pj-low{background:#ffc0c0!important;color:#871527!important}
 #pj-key,#pj-map{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 #pj-map{overflow:auto;margin:14px 0}
-#pj-map table{width:100%;min-width:780px;border-collapse:separate;border-spacing:4px;font-variant-numeric:tabular-nums}
-#pj-map :is(th,td){padding:9px 4px;text-align:center;border:0;border-radius:7px;font-size:13px;position:static}
+#pj-map table{table-layout:fixed;width:100%;min-width:940px;border-collapse:separate;border-spacing:4px;font-variant-numeric:tabular-nums}
+#pj-map :is(th,td){box-sizing:border-box;height:44px;vertical-align:middle;white-space:nowrap;padding:0 3px;text-align:center;border:0;border-radius:7px;font-size:13px;position:static}
 #pj-map th{background:var(--bg);color:inherit}
 #pj-map tr th:first-child{position:sticky;left:0;z-index:1}
 #pj-map button{color:inherit;background:none;padding:4px 0;width:100%;border:none;font:inherit;cursor:pointer}
 #pj-map button:focus{outline:2px solid var(--orange)}
 #pj-amount{font-weight:700;min-height:22px;font-size:14px}
 #pj-use{background:transparent;color:inherit;border:1px solid var(--line);padding:8px 12px;border-radius:10px;cursor:pointer;font:inherit;font-size:13px}
-@media print{#pj-map{overflow:visible}#pj-map table{min-width:0;border-spacing:2px}#pj-map :is(td,th){font-size:10px;padding:4px 1px}#pj-use{display:none}}
+@media print{#pj-map{overflow:visible}#pj-map table{min-width:0;border-spacing:2px}#pj-map :is(td,th){height:30px;font-size:10px!important;padding:0 1px}#pj-use{display:none}}
 </style>
 <style>
 #pj-options{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:end;margin:12px 0}
@@ -558,7 +558,7 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 <label>Prestação mensal (R$)<input id="pj-pay" inputmode="decimal" placeholder="Sem seguros"></label>
 <label>Extra mensal (R$)<input id="pj-extra" inputmode="decimal" placeholder="0,00"></label>
 <label>Próxima prestação<input id="pj-start" type="month" min="1900-01" max="9900-12"></label></div>
-<button type="button" id="pj-use" hidden></button>
+<p class="card-sub" id="pj-origin"></p><button type="button" id="pj-use" hidden>Voltar aos dados do financiamento</button>
 <div id="pj-results" role="status"></div><div class="card-sub">Estimativa com prestação constante e redução de prazo, sem correção monetária, tarifas ou seguros. Valores da simulação são descartados ao recarregar.</div></div>
 <div class="card"><div class="card-title">Sazonalidade da receita</div>
 <div class="card-sub">Histórico completo em R$ mil · Comparação com a média histórica do mesmo mês, excluindo pendências.</div>
@@ -1689,7 +1689,6 @@ function renderProjections(){
  if(qs('tab-projections').classList.contains('hidden'))return;
  const field=k=>qs('pj-'+k),brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
  const now=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date()).slice(0,7);
- if(!field('start').dataset.ready){field('start').value=now;field('start').dataset.ready='1'}
  function parse(k){
  const s=field(k).value.replace(/R\$|\s/g,'');
  if(k==='extra'&&!s)return 0;
@@ -1716,18 +1715,30 @@ function renderProjections(){
  if(!a){output.textContent=(p<=Math.round(d*r)?'A prestação não cobre os juros e a amortização.':'Prazo original superior a 100 anos.')+(b?' Com o extra, quitação em '+b.label+'.':' Revise os valores.');return}
  output.innerHTML=[['Sem amortização extra',a.label],['Com amortização extra',b.label],['Prazo reduzido',(a.n-b.n)+(a.n-b.n===1?' mês':' meses')],['Economia de juros',brl((a.interest-b.interest)/100)]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')
  }
- field('fields').oninput=simulate;
- const use=field('use');use.hidden=true;
- for(const y of Object.keys(DATA.financing||{}).sort().reverse()){
- for(let i=11;i>=0;i--){
- const date=y+'-'+String(i+1).padStart(2,'0'),v=DATA.financing[y]?.[i];
- if(date<=now&&Number.isFinite(v)&&v>0){
- use.hidden=false;use.textContent='Usar parcela de '+date.split('-').reverse().join('/')+' · '+brl(v);
- use.onclick=()=>{field('pay').value=v.toFixed(2).replace('.',',');simulate()};break
- }}
- if(!use.hidden)break
+ const use=field('use'),pay=field('pay'),startField=field('start');
+ const entries=Object.entries(DATA.financing||{}).flatMap(([y,months])=>
+ Array.from({length:12},(_,i)=>({date:y+'-'+String(i+1).padStart(2,'0'),value:months?.[i]})))
+ .filter(x=>Number.isFinite(x.value)&&x.value>0).sort((a,b)=>b.date.localeCompare(a.date));
+ const autoMonth=entries.some(x=>x.date===now)?new Date(Date.UTC(+now.slice(0,4),+now.slice(5),1)).toISOString().slice(0,7):now;
+ const monthLabel=d=>d.split('-').reverse().join('/');
+ function linkPayment(){
+ if(!startField.dataset.manual)startField.value=autoMonth;
+ const month=startField.value,source=entries.find(x=>x.date<=month);
+ if(!pay.dataset.manual)pay.value=source?source.value.toFixed(2).replace('.',','):'';
+ field('origin').textContent=pay.dataset.manual?'Prestação ajustada apenas para esta simulação.':
+ !source?'Sem parcela registrada até o mês escolhido. Informe a prestação para simular.':
+ source.date===month?'Prestação de Financiamento · '+monthLabel(month)+' · '+brl(source.value):
+ 'Prestação de '+monthLabel(month)+' pendente. Simulação com a última parcela de Financiamento · '+monthLabel(source.date)+' · '+brl(source.value);
+ use.hidden=!(pay.dataset.manual||startField.dataset.manual);
+ simulate()
  }
- simulate();
+ field('fields').oninput=e=>{
+ if(e.target===pay)pay.dataset.manual='1';
+ if(e.target===startField){startField.dataset.manual='1';delete pay.dataset.manual}
+ linkPayment()
+ };
+ use.onclick=()=>{delete startField.dataset.manual;delete pay.dataset.manual;linkPayment()};
+ linkPayment();
  const ys=Object.keys(DATA.revenue||{}).filter(y=>/^\d{4}$/.test(y)).sort();
  const matrix=ys.map(y=>Array.from({length:12},(_,i)=>getMonthData(y,i).r));
 
