@@ -641,7 +641,7 @@ body.dark #pj-scenario button[value="1.15"][aria-pressed=true]{color:#6ee7b7;bac
 <div><small id="tipo">Saldo devedor</small><strong id="saldo"></strong></div>
 <div><small>Prazo restante</small><strong id="prazo"></strong></div>
 </div>
-<div class="flex"><small>Redução do saldo original</small><b class="green" id="percent"></b></div>
+<div class="flex"><div aria-live="polite"><small>Redução do saldo devedor</small><strong class="green" id="sacReduction"></strong></div><b class="green" id="percent"></b></div>
 <div class="sac-bar"><i id="progresso"></i></div>
 <div class="sac-grid result">
 <div><small>Meses pagos · painel</small><strong class="green"><span id="paidCount"></span> meses</strong><small>Histórico completo</small></div>
@@ -1866,7 +1866,9 @@ const x=num('extra'),res=q('res'),valid=Number.isFinite(b);
 q('prest').setAttribute('aria-pressed',!short);q('tempo').setAttribute('aria-pressed',short)
 root.querySelectorAll('[data-v]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.v===x))
 q('saldo').textContent=valid?br(b):'—';q('prazo').textContent=n+' meses'
-let pct=(1-b/250000)*100
+const reduction=round(250000-b);
+q('sacReduction').textContent=valid?br(reduction):'—';
+let pct=reduction/250000*100
 q('percent').textContent=valid?pct.toFixed(2).replace('.',',')+'%':'—'
 q('progresso').style.width=(valid?Math.max(0,pct):0)+'%'
 if(!n&&b){res.textContent='Confira o prazo com a Caixa.';return}
