@@ -1818,8 +1818,10 @@ const cutoff=Number(localDate.find(p=>p.type==='year').value)*12+Number(localDat
 const rows=Object.entries(DATA.financing||{}).flatMap(([y,months])=>Array.from({length:12},(_,i)=>({m:Number(y)*12+i,v:Number(months?.[i])}))).filter(a=>a.m>=2020*12+9&&a.m<=cutoff&&a.v>0&&Number.isFinite(a.v)).sort((a,b)=>a.m-b.m);
 const label=m=>MONTHS[m%12]+'/'+Math.floor(m/12);
 const base={m:2026*12+10,v:143877.66};
-let b=base.v,n=345,used=0;
-q('paidCount').textContent=paidMonths(rows.map(a=>a.v));
+const contractMonths=420,paid=paidMonths(rows.map(a=>a.v));
+const remainingMonths=Math.max(0,contractMonths-paid);
+let b=base.v,n=Math.max(0,contractMonths-rows.filter(a=>a.m<=base.m).length),used=0;
+q('paidCount').textContent=paid;
 q('sacPaidTotal').textContent=br(rows.reduce((total,row)=>total+Math.round(row.v*100),0)/100);
 q('sacPaidPeriod').textContent=rows.length?'Até '+label(rows[rows.length-1].m):'Sem pagamentos';
 const annual=new Map([[2020,437685],[2021,1719396],[2022,1619566],[2023,1516551]]);
@@ -1865,7 +1867,7 @@ q('sacRef').textContent=previous?'Última prestação registrada · '+label(prev
 const x=num('extra'),res=q('res'),valid=Number.isFinite(b);
 q('prest').setAttribute('aria-pressed',!short);q('tempo').setAttribute('aria-pressed',short)
 root.querySelectorAll('[data-v]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.v===x))
-q('saldo').textContent=valid?br(b):'—';q('prazo').textContent=n+' meses'
+q('saldo').textContent=valid?br(b):'—';q('prazo').textContent=remainingMonths+' meses'
 const reduction=round(250000-b);
 q('sacReduction').textContent=valid?br(reduction):'—';
 let pct=reduction/250000*100
