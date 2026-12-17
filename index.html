@@ -1882,7 +1882,17 @@ const fees=estimateFees();
 const paymentBefore=round(am+b*r+fees);
 const paymentAfter=d>0?round(Math.min(step,d)+d*r+fees):0;
 const delta=round(paymentBefore-paymentAfter);
-res.innerHTML='<div class="flex result"><div><small>Próxima prestação estimada</small><strong class="green" id="sacPayment">'+br(paymentAfter)+'</strong></div><small>Sem amortização extra · '+br(paymentBefore)+'</small></div>'+'<div class="sac-grid result"><div><small>Saldo após o extra</small><strong class="blue">'+br(d)+'</strong></div><div><small>'+(short?'Prazo reduzido em':'Redução na 1ª prestação')+'</small><strong class="green">'+(short?(n-k)+' meses':br(delta))+'</strong></div><div><small>Juros poupados</small><strong class="green">'+br(save)+'</strong></div></div><div class="flex"><b>Prazo simulado</b><b>'+k+' meses</b></div><div class="sac-bar" style="margin-bottom:10px"><i style="width:'+100*k/n+'%;background:var(--blue)"></i></div>'
+res.innerHTML='<div class="flex result"><div><small>Próxima prestação estimada</small><strong class="green" id="sacPayment">'+br(paymentAfter)+'</strong></div><small>Sem amortização extra · '+br(paymentBefore)+'</small></div>'+`
+<div class="flex result"><b>Financiamento simulado</b><small>Contrato de 420 meses</small></div>
+<div class="sac-grid sac-overview">
+<div><small>Valor financiado</small><strong class="blue">${br(250000)}</strong></div>
+<div><small>Total pago em prestações</small><strong class="green">${q('sacPaidTotal').textContent}</strong><small>${q('sacPaidPeriod').textContent}</small></div>
+<div><small>Saldo devedor após o extra</small><strong class="blue" id="simBalance">${br(d)}</strong></div>
+<div><small>Prazo restante</small><strong id="simTerm">${k} meses</strong></div>
+</div>
+<div class="flex"><div><small>Redução do saldo devedor</small><strong class="green" id="simReduction">${br(round(250000-d))}</strong></div><b class="green">${((250000-d)/2500).toFixed(2).replace('.',',')}%</b></div>
+<div class="sac-bar"><i style="width:${Math.max(0,(250000-d)/2500)}%"></i></div>
+<div class="sac-grid result"><div><small>Extra simulado</small><strong class="blue">${br(x)}</strong></div><div><small>${short?'Prazo reduzido em':'Redução na 1ª prestação'}</small><strong class="green">${short?(n-k)+' meses':br(delta)}</strong></div><div><small>Juros poupados</small><strong class="green">${br(save)}</strong></div></div>`
 }
 q('sacOfficial').onclick=()=>openEditor('financing');
 q('extra').oninput=draw;
