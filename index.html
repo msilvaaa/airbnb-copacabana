@@ -630,10 +630,10 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 <div id="sacHistory" class="card-sub"></div>
 <details><summary>Como o saldo foi calculado</summary>
 <p id="sacSource"></p>
-<small>Estimativa após a referência da Caixa. Juros nominais de 7,0197% a.a., TR estimada em zero, tarifa de R$ 25 e seguros estimados em R$ 101,74 conforme a projeção antiga. A composição real pode variar.</small>
+<small>Partimos do saldo após novembro de 2026. Estimamos os encargos pela diferença entre a prestação anterior e a soma de juros e amortização SAC. Juros nominais de 7,0197% a.a. e TR simulada em zero.</small>
 <div id="sacRows"></div></details>
 <div class="row"><button type="button" id="sacOfficial">Atualizar saldo oficial</button></div>
-<small>Em Editar dados, escolha o mês da última parcela incluída no saldo da Caixa.</small>
+<small>Informe a prestação do mês em Apartamento. O simulador usa esse lançamento de Financiamento para estimar o saldo.</small>
 </section>
 <section>
 <div class="flex"><h3>Amortização extra</h3><small class="orange">Pagamento único</small></div>
@@ -641,7 +641,7 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 <label>Valor extra simulado (R$)<input id="extra" inputmode="decimal" autocomplete="off" value="0,00"></label>
 <div class="row"><button data-v="0">Sem extra</button><button data-v="5000">5 mil</button><button data-v="10000">10 mil</button><button data-v="20000">20 mil</button></div>
 <div id="res" aria-live="polite"></div>
-<small>Estimativa SAC com TR zero, seguros estimados em R$ 101,74 e tarifa de R$ 25,00. As prestações seguintes podem variar.</small>
+<small id="sacRef"></small><br><small>Estimativa SAC com TR zero e encargos estáveis. Seguros e correções podem alterar a cobrança da Caixa.</small>
 </section>
 </div>
 </section>
@@ -666,7 +666,7 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 </div>
 
 <div class="modal-backdrop" id="ratingSummaryModal" aria-hidden="true"><div class="modal rating-summary-modal"><div class="modal-head"><div><h2>Resumo das avaliações</h2><p>Distribuição das avaliações que compõem a nota atual.</p></div><button class="rating-summary-close" id="ratingSummaryClose" type="button">✕</button></div><div id="ratingSummaryBody" class="rating-summary-grid"></div><div id="ratingSummaryTotal" class="rating-summary-total"></div></div></div><div class="modal-backdrop" id="cleaningModal" aria-hidden="true"><div class="modal cleaning-modal"><div class="modal-head"><div><h2>Taxa de limpeza</h2><p>Valores da taxa de limpeza registrados por ano e mês. A taxa de limpeza é calculada separadamente e não compõe os custos fixos.</p></div><button class="edit-modal-close" id="cleaningModalClose" type="button">✕ Fechar</button></div><div class="table-wrap cleaning-table-wrap"><table class="data-table cleaning-table"><thead><tr><th>Ano</th><th>Janeiro</th><th>Fevereiro</th><th>Março</th><th>Abril</th><th>Maio</th><th>Junho</th><th>Julho</th><th>Agosto</th><th>Setembro</th><th>Outubro</th><th>Novembro</th><th>Dezembro</th><th>Total</th></tr></thead><tbody id="cleaningBody"></tbody></table></div><div class="modal-actions"><div class="save-state">A taxa de limpeza é calculada separadamente e entra no total de custos, mas não compõe os custos fixos.</div><button class="action primary" id="cleaningEditBtn" type="button">✎ Editar taxa de limpeza</button></div></div></div><div class="tooltip" id="tooltip"></div>
-<div class="modal-backdrop" id="editModal"><div class="modal"><div class="modal-head"><div><h2>Editar dados futuros</h2></div><button class="edit-modal-close" id="editModalClose" type="button" aria-label="Fechar">✕ Fechar</button></div><p>Insira um valor mensal e clique em salvar. Ao salvar a categoria Apartamento, o valor também atualiza automaticamente Financiamento, seus gráficos e o balanço. A despesa é contada apenas uma vez.</p><div class="logged-user-bar"><div><span class="logged-user-label">Usuário conectado</span><strong id="loggedUserEmail">—</strong></div><button class="action" id="logoutBtn" type="button">Sair</button></div><div class="form-grid"><div class="field" id="editYearField"><label>Ano</label><input id="editYear" type="number" min="2021" max="2100" step="1" placeholder="2027"></div><div class="field"><label>Tipo de dado</label><select id="editType"><option value="revenue">Receita</option><option value="fixed">Custos fixos</option><option value="maintenance">Manutenção</option><option value="cleaning">Taxa de limpeza</option><option value="fixedCategory">Composição dos custos fixos</option><option value="loanBalance">Saldo oficial da Caixa</option><option value="rating">Nota das avaliações</option></select></div><div class="field" id="editMonthField"><label>Mês</label><select id="editMonth"></select></div><div class="field hidden" id="ratingField" style="grid-column:1/-1"><label>Distribuição das avaliações</label><div id="ratingInputs" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px"><div><label style="font-size:10px">⭐ 5 estrelas</label><input id="rating5" type="number" min="0" step="1" inputmode="numeric"></div><div><label style="font-size:10px">⭐ 4 estrelas</label><input id="rating4" type="number" min="0" step="1" inputmode="numeric"></div><div><label style="font-size:10px">⭐ 3 estrelas</label><input id="rating3" type="number" min="0" step="1" inputmode="numeric"></div><div><label style="font-size:10px">⭐ 2 estrelas</label><input id="rating2" type="number" min="0" step="1" inputmode="numeric"></div><div><label style="font-size:10px">⭐ 1 estrela</label><input id="rating1" type="number" min="0" step="1" inputmode="numeric"></div></div><div id="ratingResult" style="margin-top:10px;font-weight:850;color:var(--green)">Nota calculada: Pendente</div></div><div class="field edit-fixed-total-field hidden" id="editFixedTotalField"><label>Total dos custos fixos</label><input id="editFixedTotalPreview" type="text" value="R$ 0,00" readonly aria-readonly="true" tabindex="-1"></div><div class="field hidden" id="categoryField"><label>Categoria</label><select id="editCategory"></select></div><div class="field" id="editValueField"><label>Valor (R$)</label><input id="editValue" type="text" inputmode="decimal" placeholder="0,00"></div><div class="field" id="editAddValueField"><label>Somar ao valor (R$)</label><div style="display:flex;gap:8px"><input id="editAddValue" type="text" inputmode="decimal" placeholder="0,00" style="flex:1"><button class="action" id="confirmAddValueBtn" type="button" style="padding:11px 16px">OK</button></div></div></div><div class="modal-actions"><div class="save-state" id="saveState">Nenhum lançamento selecionado.</div><div class="modal-right"><button class="action" id="clearEditBtn">Desfazer</button><button class="action" id="cancelEditBtn">Cancelar</button><button class="action primary" id="saveEditBtn">Salvar</button></div></div><div class="modal-actions"><button class="action" id="resetSavedBtn">Apagar todas as alterações salvas</button></div>
+<div class="modal-backdrop" id="editModal"><div class="modal"><div class="modal-head"><div><h2>Editar dados futuros</h2></div><button class="edit-modal-close" id="editModalClose" type="button" aria-label="Fechar">✕ Fechar</button></div><p>Insira um valor mensal e clique em salvar. Ao salvar a categoria Apartamento, o valor também atualiza automaticamente Financiamento, seus gráficos e o balanço. A despesa é contada apenas uma vez.</p><div class="logged-user-bar"><div><span class="logged-user-label">Usuário conectado</span><strong id="loggedUserEmail">—</strong></div><button class="action" id="logoutBtn" type="button">Sair</button></div><div class="form-grid"><div class="field" id="editYearField"><label>Ano</label><input id="editYear" type="number" min="2021" max="2100" step="1" placeholder="2027"></div><div class="field"><label>Tipo de dado</label><select id="editType"><option value="revenue">Receita</option><option value="fixed">Custos fixos</option><option value="maintenance">Manutenção</option><option value="cleaning">Taxa de limpeza</option><option value="fixedCategory">Composição dos custos fixos</option><option value="rating">Nota das avaliações</option></select></div><div class="field" id="editMonthField"><label>Mês</label><select id="editMonth"></select></div><div class="field hidden" id="ratingField" style="grid-column:1/-1"><label>Distribuição das avaliações</label><div id="ratingInputs" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px"><div><label style="font-size:10px">⭐ 5 estrelas</label><input id="rating5" type="number" min="0" step="1" inputmode="numeric"></div><div><label style="font-size:10px">⭐ 4 estrelas</label><input id="rating4" type="number" min="0" step="1" inputmode="numeric"></div><div><label style="font-size:10px">⭐ 3 estrelas</label><input id="rating3" type="number" min="0" step="1" inputmode="numeric"></div><div><label style="font-size:10px">⭐ 2 estrelas</label><input id="rating2" type="number" min="0" step="1" inputmode="numeric"></div><div><label style="font-size:10px">⭐ 1 estrela</label><input id="rating1" type="number" min="0" step="1" inputmode="numeric"></div></div><div id="ratingResult" style="margin-top:10px;font-weight:850;color:var(--green)">Nota calculada: Pendente</div></div><div class="field edit-fixed-total-field hidden" id="editFixedTotalField"><label>Total dos custos fixos</label><input id="editFixedTotalPreview" type="text" value="R$ 0,00" readonly aria-readonly="true" tabindex="-1"></div><div class="field hidden" id="categoryField"><label>Categoria</label><select id="editCategory"></select></div><div class="field" id="editValueField"><label>Valor (R$)</label><input id="editValue" type="text" inputmode="decimal" placeholder="0,00"></div><div class="field" id="editAddValueField"><label>Somar ao valor (R$)</label><div style="display:flex;gap:8px"><input id="editAddValue" type="text" inputmode="decimal" placeholder="0,00" style="flex:1"><button class="action" id="confirmAddValueBtn" type="button" style="padding:11px 16px">OK</button></div></div></div><div class="modal-actions"><div class="save-state" id="saveState">Nenhum lançamento selecionado.</div><div class="modal-right"><button class="action" id="clearEditBtn">Desfazer</button><button class="action" id="cancelEditBtn">Cancelar</button><button class="action primary" id="saveEditBtn">Salvar</button></div></div><div class="modal-actions"><button class="action" id="resetSavedBtn">Apagar todas as alterações salvas</button></div>
 </div></div>
 
 <div class="modal-backdrop" id="loginModal">
@@ -1011,6 +1011,11 @@ Object.entries(d.fixedCategories||{}).forEach(([y,cats])=>{
     // A categoria "Apartamento" replica a série "Financiamento" mês a mês.
     // Contamos apenas uma das duas: priorizamos a série Financing e usamos
     // a categoria Apartamento como fallback quando não houver parcela registrada.
+    const entered=o.fixedCategory?.[y]?.Apartamento?.[i];
+    if(entered!=null && Number.isFinite(Number(entered))){
+      d.financing[y]??=Array(12).fill(null);
+      d.financing[y][i]=Number(entered);
+    }
     const financing=d.financing?.[y]?.[i];
     const apartmentCategory=(cats||[]).find(c=>canonicalCategoryName(c.name)==='Apartamento');
     const apartment=apartmentCategory?.values?.[i];
@@ -1026,7 +1031,7 @@ Object.entries(d.fixedCategories||{}).forEach(([y,cats])=>{
   }
 });
 
-d.loanBalance=o.loanBalance||{};d.years=yearsFrom(d);return d}
+d.years=yearsFrom(d);return d}
 const DEFAULT_RATING_COUNTS={5:115,4:3,3:0,2:0,1:0};
 function getRatingCounts(){
   // Uma única fonte em memória para a tela principal e o editor.
@@ -1775,25 +1780,28 @@ return /^\d+([.,]\d+)?$/.test(s)?Number(s.replace(',','.')):NaN
 function draw(){
 const rows=Object.entries(DATA.financing||{}).flatMap(([y,months])=>Array.from({length:12},(_,i)=>({m:Number(y)*12+i,v:Number(months?.[i])}))).filter(a=>a.m>=2020*12+9&&a.v>0&&Number.isFinite(a.v)).sort((a,b)=>a.m-b.m);
 const label=m=>MONTHS[m%12]+'/'+Math.floor(m/12);
-const start=2026*12+11, anchors=Object.entries(DATA.loanBalance||{}).flatMap(([y,ms])=>Object.entries(ms).map(([i,v])=>({m:+y*12+(+i),v}))).filter(a=>a.m>=start-1&&a.v!=null&&Number.isFinite(a.v)&&a.v>=0).sort((a,b)=>b.m-a.m);
-const base=anchors[0]||{m:start-1,v:143877.66};
-let b=base.v,n=b?Math.max(0,345-rows.filter(a=>a.m>=start&&a.m<=base.m).length):0,interest=0,used=0;
+const base={m:2026*12+10,v:143877.66};
+let b=base.v,n=345,interest=0,used=0;
 q('paidCount').textContent=paidMonths(rows.map(a=>a.v));
 q('unknownCount').textContent=rows.filter(a=>a.m>=2024*12).length;
 q('sacSource').textContent='Saldo de referência até '+label(base.m)+' · '+br(b);
 let log=[],last=base.m,warning='';
+let previous=rows.filter(a=>a.m<=base.m).pop();
+const estimateFees=()=>previous&&n?Math.max(0,previous.v-b/n-(b+b/n)*r):0;
 for(const {m,v} of rows){
  if(m<=base.m)continue;
  if(!b||!n){warning='Confira o saldo oficial e o prazo.';break}
- const j=round(b*r),principal=round(v-j-126.74);
+ if(!previous){warning='Falta a prestação anterior para estimar os encargos.';break}
+ const j=round(b*r),principal=round(v-j-estimateFees());
  if(principal<=0||principal>b){warning='Confira a prestação e os encargos de '+label(m)+'. Cálculo interrompido.';break}
- b=round(b-principal);n=b?n-1:0;interest=round(interest+j);used++;last=m;
+ b=round(b-principal);n=b?n-1:0;interest=round(interest+j);used++;last=m;previous={m,v};
  log.push('<p>'+label(m)+' · Pago '+br(v)+' · Juros estimados '+br(j)+' · Amortização estimada '+br(principal)+'</p>')
 }
 q('sacRows').innerHTML=log.join('');
 q('tipo').textContent=used?'Saldo estimado':'Saldo devedor';
 q('sacHistory').textContent=warning||(used?'Juros estimados após '+label(base.m)+' · '+br(interest)+(last-base.m>used?' · Meses sem pagamento ignorados.':''):'');
 q('sacHistory').hidden=!warning&&!used;
+q('sacRef').textContent=previous?'Última prestação registrada · '+label(previous.m)+' · '+br(previous.v):'Sem prestação anterior para referência.';
 const x=num('extra'),res=q('res'),valid=Number.isFinite(b);
 q('prest').setAttribute('aria-pressed',!short);q('tempo').setAttribute('aria-pressed',short)
 root.querySelectorAll('[data-v]').forEach(el=>el.setAttribute('aria-pressed',+el.dataset.v===x))
@@ -1805,12 +1813,14 @@ if(!n&&b){res.textContent='Confira o prazo com a Caixa.';return}
 if(!valid||!b||!(x>=0&&x<=b)){res.textContent=!valid?'Revise as premissas.':!b?'Saldo quitado.':'Informe um valor entre zero e o saldo.';return}
 let d=round(b-x),am=b/n,k=!d?0:short?Math.min(n,Math.ceil(d/am-1e-9)):n,step=short?am:d/n
 let save=r*(b*(n+1)/2-(k*d-step*k*(k-1)/2))
-const paymentBefore=round(am+b*r+126.74);
-const paymentAfter=d>0?round(Math.min(step,d)+d*r+126.74):0;
+if(!previous){res.textContent='Aguardando lançamento em Apartamento.';return}
+const fees=estimateFees();
+const paymentBefore=round(am+b*r+fees);
+const paymentAfter=d>0?round(Math.min(step,d)+d*r+fees):0;
 const delta=round(paymentBefore-paymentAfter);
 res.innerHTML='<div class="flex result"><div><small>Próxima prestação estimada</small><strong class="green" id="sacPayment">'+br(paymentAfter)+'</strong></div><small>Sem amortização extra · '+br(paymentBefore)+'</small></div>'+'<div class="sac-grid result"><div><small>Saldo após o extra</small><strong class="blue">'+br(d)+'</strong></div><div><small>'+(short?'Prazo reduzido em':'Redução na 1ª prestação')+'</small><strong class="green">'+(short?(n-k)+' meses':br(delta))+'</strong></div><div><small>Juros poupados</small><strong class="green">'+br(save)+'</strong></div></div><div class="flex"><b>Prazo simulado</b><b>'+k+' meses</b></div><div class="sac-bar" style="margin-bottom:10px"><i style="width:'+100*k/n+'%;background:var(--blue)"></i></div>'
 }
-q('sacOfficial').onclick=()=>openEditor('loanBalance');
+q('sacOfficial').onclick=()=>openEditor('financing');
 q('extra').oninput=draw;
 root.querySelectorAll('button:not(#sacOfficial)').forEach(el=>el.onclick=()=>{if(el.dataset.v)q('extra').value=el.dataset.v;else short=el.id==='tempo';draw()});
 draw()
@@ -2008,7 +2018,7 @@ async function authenticateEditor(){
       qs('editYear').value=selected[0].year;
       qs('editMonth').value=String(selected[0].month);
     }
-    const last=requestedField?{type:requestedField}:cloudEditorState;
+    const last=requestedField?{type:requestedField}:cloudEditorState?.type==='loanBalance'?{type:'financing'}:cloudEditorState;
     if(last && typeof last==='object'){
       const restoredType=last.type==='financing'?'fixedCategory':(last.type||'revenue');
       qs('editType').value=restoredType;
@@ -2115,16 +2125,11 @@ async function clearCategoryOverride(y,m,name){
   }catch(e){console.error(e);return false}
 }
 function refreshCategorySelector(){const sel=qs('editCategory');if(!sel)return;const current=sel.value;sel.innerHTML=ensureCategoryNames().map(n=>'<option value="'+n.replace(/"/g,'&quot;')+'">'+n+'</option>').join('');if(ensureCategoryNames().includes(current))sel.value=current;}
-async function updateEditorMode(){const t=qs('editType').value,isCat=t==='fixedCategory',isFixed=t==='fixed',isRating=t==='rating';qs('editYearField').classList.toggle('hidden',isRating);qs('editMonthField').classList.toggle('hidden',isRating);qs('editAddValueField').classList.toggle('hidden',isRating||t==='loanBalance');qs('editValueField').classList.toggle('hidden',isRating);qs('ratingField').classList.toggle('hidden',!isRating);qs('editAddValueField').classList.toggle('add-value-under-revenue',['revenue','maintenance','cleaning','financing'].includes(t));qs('editAddValueField').closest('.form-grid').classList.toggle('add-value-below',['revenue','maintenance','cleaning','financing'].includes(t));qs('categoryField').classList.toggle('hidden',!isCat);qs('editFixedTotalField').classList.toggle('hidden',!isFixed);refreshCategorySelector();if(isRating){const counts=getRatingCounts();for(const s of [1,2,3,4,5])qs('rating'+s).value=counts[s];updateRatingPreview();qs('saveState').textContent='Edite a quantidade de avaliações por estrela.';editBase=fieldVersion();editorDirty=false;}else{syncEditValue();syncFixedTotalPreview();}}
+async function updateEditorMode(){const t=qs('editType').value,isCat=t==='fixedCategory',isFixed=t==='fixed',isRating=t==='rating';qs('editYearField').classList.toggle('hidden',isRating);qs('editMonthField').classList.toggle('hidden',isRating);qs('editAddValueField').classList.toggle('hidden',isRating);qs('editValueField').classList.toggle('hidden',isRating);qs('ratingField').classList.toggle('hidden',!isRating);qs('editAddValueField').classList.toggle('add-value-under-revenue',['revenue','maintenance','cleaning','financing'].includes(t));qs('editAddValueField').closest('.form-grid').classList.toggle('add-value-below',['revenue','maintenance','cleaning','financing'].includes(t));qs('categoryField').classList.toggle('hidden',!isCat);qs('editFixedTotalField').classList.toggle('hidden',!isFixed);refreshCategorySelector();if(isRating){const counts=getRatingCounts();for(const s of [1,2,3,4,5])qs('rating'+s).value=counts[s];updateRatingPreview();qs('saveState').textContent='Edite a quantidade de avaliações por estrela.';editBase=fieldVersion();editorDirty=false;}else{syncEditValue();syncFixedTotalPreview();}}
 function syncFixedTotalPreview(){const y=String(qs('editYear').value),m=Number(qs('editMonth').value);let total=0,has=false;FIXED_COMPOSITION_NAMES.forEach(name=>{const v=categoryValue(y,m,name);if(v!=null&&Number.isFinite(Number(v))){total+=Number(v);has=true}});const financing=DATA.financing?.[y]?.[m];if(financing!=null&&Number.isFinite(Number(financing))){total+=Number(financing);has=true}qs('editFixedTotalPreview').value=fmt(DATA.fixed?.[y]?.[m]??null);}
 function syncEditValue(){const y=String(qs('editYear').value||''),m=Number(qs('editMonth').value),t=qs('editType').value,o=loadOverrides();
   editorDirty=false;editBase=fieldVersion();qs('editAddValue').value='';
   if(t==='fixedCategory'){refreshCategorySelector();const name=qs('editCategory').value,saved=o.fixedCategory?.[y]?.[name]?.[String(m)],current=categoryValue(y,m,name);qs('editValue').value=saved??(current??'');qs('saveState').textContent=saved!=null?'Existe um lançamento manual salvo para esta categoria.':'Valor original / vazio.';return}
-  if(t==='loanBalance'){
-    qs('editValue').value=o[t]?.[y]?.[m]??'';
-    qs('saveState').textContent='Saldo após a parcela do mês escolhido. O saldo mais recente substitui as estimativas até esse mês.';
-    return;
-  }
   const saved=o[t]?.[y]?.[String(m)],current=DATA[t]?.[y]?.[m];qs('editValue').value=current??'';qs('saveState').textContent=saved!=null?'Existe um lançamento manual salvo.':'Valor original / vazio.'
 }
 function parseEditAmount(raw,empty=NaN){
@@ -2187,7 +2192,6 @@ async function commitField(remove){
   }
   const add=qs('editAddValue').value,v=Number((parseEditAmount(qs('editValue').value,add.trim()?0:NaN)+parseEditAmount(add,0)).toFixed(2));
   if(!y||y<2021||m<0||m>11||(!remove&&(!Number.isFinite(v)||v<0))||(t==='fixedCategory'&&!name)){state.textContent='Confira o período, a categoria e o valor.';return}
-  if(t==='loanBalance'&&!remove&&(y*12+m<2026*12+10||y*12+m>new Date().getFullYear()*12+new Date().getMonth())){state.textContent='Escolha um mês de referência entre novembro de 2026 e o mês atual.';return}
   state.textContent=remove?'Removendo…':'Salvando…';
   sent=true;
   const ok=remove?(name?await clearCategoryOverride(y,m,name):await clearOverride(t,y,m)):(name?await saveCategoryOverride(y,m,name,v):await setOverride(t,y,m,v));
@@ -2195,7 +2199,7 @@ async function commitField(remove){
   const value=name?result.fixedCategory?.[y]?.[name]?.[m]:result[t]?.[y]?.[m];
   const shown=name?categoryValue(y,m,name):DATA[t]?.[y]?.[m];
   if(!ok||(remove?value!=null:value!==v||shown!==v)||(name==='Apartamento'&&!remove&&result.financing?.[y]?.[m]!==v))throw Error();
-  if(t!=='loanBalance')showEditedMonth(y,m);syncEditValue();syncFixedTotalPreview();
+  showEditedMonth(y,m);syncEditValue();syncFixedTotalPreview();
   state.textContent=(remove?'Remoção confirmada. ':'Salvo e conferido. ')+MONTHS[m]+'/'+y+'.';
   saveEditorState({type:t,year:y,month:m,category:name||null}).catch(console.error);
  }catch(e){
