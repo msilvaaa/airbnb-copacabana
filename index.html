@@ -623,6 +623,8 @@ body.dark #pj-scenario button[value="1.15"][aria-pressed=true]{color:#6ee7b7;bac
 #sac706{color-scheme:light}body.dark #sac706{color-scheme:dark}
 #sac706 button,#sac706 summary{cursor:pointer}
 #sac706 .sac-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:980px){#sac706 .sac-overview{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:761px) and (max-width:979px){#sac706 .sac-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #sac706 .sac-grid>div{min-width:0;overflow-wrap:anywhere}
 #sac706 .sac-bar{width:100%;height:9px;display:block;position:static}
 #sac706 .row{display:flex;flex-wrap:wrap}
@@ -633,8 +635,9 @@ body.dark #pj-scenario button[value="1.15"][aria-pressed=true]{color:#6ee7b7;bac
 <div style="padding:6px"><small class="orange">PROJEÇÕES</small><h2>Simulador de quitação</h2><small>Caixa · SAC + TR · 7,25% a.a. efetivos</small></div>
 <section>
 <div class="flex"><h3>Seu financiamento</h3><small>Contrato de 420 meses</small></div>
-<div class="sac-grid" aria-live="polite">
+<div class="sac-grid sac-overview" aria-live="polite">
 <div><small>Valor financiado</small><strong class="blue">R$ 250.000,00</strong></div>
+<div><small>Total pago em prestações</small><strong class="green" id="sacPaidTotal"></strong><small id="sacPaidPeriod"></small></div>
 <div><small id="tipo">Saldo devedor</small><strong id="saldo"></strong></div>
 <div><small>Prazo restante</small><strong id="prazo"></strong></div>
 </div>
@@ -1817,6 +1820,8 @@ const label=m=>MONTHS[m%12]+'/'+Math.floor(m/12);
 const base={m:2026*12+10,v:143877.66};
 let b=base.v,n=345,used=0;
 q('paidCount').textContent=paidMonths(rows.map(a=>a.v));
+q('sacPaidTotal').textContent=br(rows.reduce((total,row)=>total+Math.round(row.v*100),0)/100);
+q('sacPaidPeriod').textContent=rows.length?'Até '+label(rows[rows.length-1].m):'Sem pagamentos';
 const annual=new Map([[2020,437685],[2021,1719396],[2022,1619566],[2023,1516551]]);
 const verified=[...annual.values()].reduce((a,c)=>a+c,0);
 let firstEstimate=null,estimated=0,count=0,through=2023*12+11;
