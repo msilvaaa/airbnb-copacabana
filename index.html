@@ -1947,7 +1947,7 @@ function renderProjections(){
  const prev=matrix[ys.indexOf(String(year-1))]||[];
  const weaker=list((v,i)=>v!==null&&Number.isFinite(prev[i])&&v<prev[i]);
  const metric=(label,value)=>'<div><div class="card-sub">'+label+'</div><strong>'+value+'</strong></div>';
- field('summary').innerHTML=metric(missing?'Receita parcial':'Receita projetada',valid.length?brl(total):'Pendente')+metric('Média mensal',valid.length?brl(total/valid.length):'Pendente')+metric('Meses com histórico',valid.length+' de '+n)+(goal>0&&!missing?metric('Meta projetada',(total/goal/n*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%'):'');
+ field('summary').innerHTML=metric(missing?'Receita parcial':'Receita projetada',valid.length?brl(total):'Pendente')+metric('Média mensal',valid.length?brl(total/valid.length):'Pendente')+(goal>0&&!missing?metric('Meta projetada',(total/goal/n*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%'):'');
  field('bars').innerHTML=projected.map((v,i)=>'<div><div style="height:120px;display:flex;align-items:end"><i style="height:'+(v===null?0:Math.max(0,v/peak*110))+'px;background:'+(goal>0&&v<goal?'#ea820c':'#2864ee')+'"></i></div>'+names[i]+'<br>'+(v===null?'Pendente':brl(v))+'</div>').join('');
  if(missing)events.push('Sem histórico para projetar '+missing+'.');
  if(thin)events.push('Apenas um ano de referência para '+thin+'.');
