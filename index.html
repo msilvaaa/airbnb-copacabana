@@ -1986,13 +1986,16 @@ function renderProjections(){
      if(!amounts.has(key)){selected.delete(key);continue}
      cents+=amounts.get(key);last=key;
    }
+   if(!selected.size){
+     map.autoMonth=true;
+     if(amounts.has(currentKey)){selected.add(currentKey);last=currentKey}
+   }
    const n=selected.size;
    for(const button of map.querySelectorAll('button[data-month]')){
      button.setAttribute('aria-pressed',String(selected.has(button.dataset.month)));
 
    }
-   if(!n&&map.autoMonth!==false)field('amount').textContent=MONTHS[Number(now.slice(5))-1]+' de '+now.slice(0,4)+' · Receita pendente';
-   else if(!n)field('amount').textContent='Selecione um mês ou use Ctrl + clique (⌘ no Mac) para marcar vários.';
+   if(!n)field('amount').innerHTML='<div class="season-result" style="--tone:var(--blue)"><div>'+MONTHS[Number(now.slice(5))-1]+' de '+now.slice(0,4)+'<b>Receita pendente</b></div></div>';
    else if(n===1)showResult(last);
    else field('amount').innerHTML=`<div class="season-result" style="--tone:var(--blue);text-align:center;font-variant-numeric:tabular-nums"><div><small>Meses selecionados</small><b id="pj-count">${n}</b></div><div><small>Soma</small><b id="pj-sum">${brl(cents/100)}</b></div><div><small>Média mensal</small><b id="pj-avg">${brl(Math.round(cents/n)/100)}</b></div></div>`;
    clear.disabled=!n;
@@ -2005,7 +2008,7 @@ function renderProjections(){
    const key=button.dataset.month;
    if(map.autoMonth!==false)selected.clear();
    map.autoMonth=false;
-   if(!key){selected.clear();summarize();field('amount').textContent=button.title;return}
+   if(!key){selected.clear();map.querySelectorAll('[data-month][aria-pressed="true"]').forEach(el=>el.setAttribute('aria-pressed','false'));clear.disabled=false;field('amount').innerHTML='<div class="season-result" style="--tone:var(--blue)"><div></div></div>';field('amount').firstChild.firstChild.textContent=button.title;return}
    const multiple=e.ctrlKey||e.metaKey||multi.getAttribute('aria-pressed')==='true';
    if(!multiple)selected.clear();
    if(selected.has(key))selected.delete(key);else selected.add(key);
