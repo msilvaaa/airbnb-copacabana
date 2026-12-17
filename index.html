@@ -643,7 +643,7 @@ body.dark #pj-scenario button[value="1.15"][aria-pressed=true]{color:#6ee7b7;bac
 <div class="sac-grid result">
 <div><small>Meses pagos · painel</small><strong class="green"><span id="paidCount"></span> meses</strong><small>Histórico completo</small></div>
 <div><small>Juros pagos · total estimado</small><strong class="orange" id="sacTotalInterest"></strong><small id="sacThrough"></small></div>
-<div><small>Juros estimados desde 2024</small><strong id="sacEstimated"></strong><small id="sacEstimatedCount"></small></div>
+<div><small>Juros estimados · incluídos no total</small><strong id="sacEstimated"></strong><small id="sacEstimatedCount"></small></div>
 </div>
 <details><summary class="cursor-interaction">Ver juros por ano</summary>
 <div id="sacAnnual" class="result"></div>
@@ -1819,11 +1819,11 @@ let b=base.v,n=345,used=0;
 q('paidCount').textContent=paidMonths(rows.map(a=>a.v));
 const annual=new Map([[2020,437685],[2021,1719396],[2022,1619566],[2023,1516551]]);
 const verified=[...annual.values()].reduce((a,c)=>a+c,0);
-let estimated=0,count=0,through=2023*12+11;
+let firstEstimate=null,estimated=0,count=0,through=2023*12+11;
 function includeInterest(m,amount){
  const year=Math.floor(m/12),cents=Math.round(amount*100);
  annual.set(year,(annual.get(year)||0)+cents);
- estimated+=cents;count++;through=m;
+ firstEstimate??=m;estimated+=cents;count++;through=m;
 }
 // No SAC, prestação menos custos fixos = saldo inicial × (juros + 1/prazo + seguro proporcional).
 const insuranceRate=66.75/(213997.77+561.67);
@@ -1851,7 +1851,7 @@ q('tipo').textContent=used?'Saldo estimado':'Saldo devedor';
 q('sacTotalInterest').textContent=br((verified+estimated)/100);
 q('sacThrough').textContent=(39+count)+' parcelas até '+label(through);
 q('sacEstimated').textContent=br(estimated/100);
-q('sacEstimatedCount').textContent=count+' parcelas estimadas';
+q('sacEstimatedCount').textContent=count ? count+' de '+(39+count)+' parcelas · '+label(firstEstimate)+(firstEstimate===through?'':' a '+label(through)) : 'Nenhuma parcela estimada';
 q('sacConfirmed').textContent='Juros confirmados pela Caixa até dez/2023 · '+br(verified/100);
 q('sacAnnual').innerHTML=[...annual].map(([year,cents])=>'<div class="flex"><span>'+year+(year<=2023?' · Confirmado':' · Estimado')+'</span><b>'+br(cents/100)+'</b></div>').join('');
 q('sacHistory').textContent=warning||(last-base.m>used?'Meses sem pagamento ignorados.':count+39<rows.length?'Há parcelas sem dados suficientes para estimar os juros.':'');
