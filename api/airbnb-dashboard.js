@@ -90,14 +90,24 @@ async function readRatingRows() {
   const rows = await sql`SELECT nota_5, nota_4, nota_3, nota_2, nota_1 FROM public.airbnb_rating_config WHERE id = 1`;
   return ratingRows(rows[0]);
 }
+// Share schema setup across requests, retry after failure. Never cache financial rows.
+let schemaReady;
+function prepareSchema() {
+  if (!schemaReady) {
+    schemaReady = Promise.all([ensureDashboardTable(), ensureRatingTable()]).catch(error => {
+      schemaReady = undefined;
+      throw error;
+    });
+  }
+  return schemaReady;
+}
 module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
 
   if (!sql) return setJson(res, 503, { error: "Neon is not configured" });
 
   try {
-    await ensureDashboardTable();
-    await ensureRatingTable();
+    await prepareSchema();
   } catch (error) {
     console.error("Neon schema initialization error:", error);
     return setJson(res, 500, { error: error?.message || "Neon schema initialization failed" });
