@@ -549,16 +549,16 @@ body.dark #pj-pick button[aria-pressed=true]{background:#19355d;color:#bfdbfe}
 #pj-totals b{display:block;font-size:16px;color:var(--blue)}
 body.dark #pj-totals b{color:#93c5fd}
 @media print{#pj-pick button{display:none}#pj-map button{min-height:0}}
-.season-result{display:grid;grid-template-columns:1.25fr 1fr 1fr;max-width:680px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--tone);border-radius:14px;background:linear-gradient(110deg,color-mix(in srgb,var(--tone) 8%,var(--card)),var(--card));padding:9px 0;color:var(--ink);line-height:1.35;font-size:13px}
-.season-result>div{padding:0 15px}
+.season-result{display:grid;grid-template-columns:1.25fr 1fr 1fr;max-width:590px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--tone);border-radius:14px;background:linear-gradient(110deg,color-mix(in srgb,var(--tone) 8%,var(--card)),var(--card));padding:6px 0;color:var(--ink);line-height:1.35;font-size:13px}
+.season-result>div{padding:0 11px}
 .season-result>div+div{border-left:1px solid var(--line)}
 .season-result small{font-size:12px;color:var(--muted)}
 .season-result b{display:block;font-size:15px;letter-spacing:-.035em}
-.season-result span{display:inline-block;margin-left:8px;color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent);padding:2px 10px;border-radius:20px;font-size:12px}
-.season-result>div:first-child b{font-size:18px}
+.season-result span{display:inline-block;margin-left:8px;color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent);padding:1px 7px;border-radius:20px;font-size:12px}
+.season-result>div:first-child b{font-size:17px}
 .season-result>div:last-child b{color:var(--tone)}
-@media(max-width:720px){.season-result{grid-template-columns:1fr 1fr;row-gap:7px}.season-result>div:first-child{grid-column:1/-1}.season-result>div:nth-child(2){border:0}.season-result>div{padding:0 9px}.season-result small{font-size:11px}.season-result b{font-size:clamp(13px,3.8vw,15px)}}
-#pj-amount{margin-top:20px;line-height:1.5;font-weight:700;min-height:22px;font-size:14px}
+@media(max-width:720px){.season-result{grid-template-columns:1fr 1fr;row-gap:5px}.season-result>div:first-child{grid-column:1/-1}.season-result>div:nth-child(2){border:0}.season-result>div{padding:0 9px}.season-result small{font-size:11px}.season-result b{font-size:clamp(13px,3.8vw,15px)}}
+#pj-amount{margin-top:15px;line-height:1.5;font-weight:700;min-height:22px;font-size:14px}
 #pj-use{background:transparent;color:inherit;border:1px solid var(--line);padding:8px 12px;border-radius:10px;cursor:pointer;font:inherit;font-size:13px}
 @media print{#pj-map{overflow:visible}#pj-map table{min-width:0;border-spacing:2px}#pj-map :is(td,th){height:30px;font-size:10px!important;padding:0 1px}#pj-use{display:none}}
 </style>
