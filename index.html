@@ -549,15 +549,15 @@ body.dark #pj-pick button[aria-pressed=true]{background:#19355d;color:#bfdbfe}
 #pj-totals b{display:block;font-size:16px;color:var(--blue)}
 body.dark #pj-totals b{color:#93c5fd}
 @media print{#pj-pick button{display:none}#pj-map button{min-height:0}}
-.season-result{display:grid;grid-template-columns:1.3fr 1fr 1fr;align-items:center;border:1px solid var(--line);border-left:4px solid var(--tone);border-radius:14px;background:linear-gradient(110deg,color-mix(in srgb,var(--tone) 8%,var(--card)),var(--card));padding:15px 0;color:var(--ink)}
-.season-result>div{padding:0 clamp(12px,2vw,30px)}
+.season-result{display:grid;grid-template-columns:1.25fr 1fr 1fr;max-width:680px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--tone);border-radius:14px;background:linear-gradient(110deg,color-mix(in srgb,var(--tone) 8%,var(--card)),var(--card));padding:9px 0;color:var(--ink);line-height:1.35;font-size:13px}
+.season-result>div{padding:0 15px}
 .season-result>div+div{border-left:1px solid var(--line)}
 .season-result small{font-size:12px;color:var(--muted)}
-.season-result b{display:block;font-size:clamp(16px,1.6vw,22px);letter-spacing:-.035em}
+.season-result b{display:block;font-size:15px;letter-spacing:-.035em}
 .season-result span{display:inline-block;margin-left:8px;color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent);padding:2px 10px;border-radius:20px;font-size:12px}
-.season-result>div:first-child b{font-size:clamp(24px,2.3vw,32px)}
+.season-result>div:first-child b{font-size:18px}
 .season-result>div:last-child b{color:var(--tone)}
-@media(max-width:720px){.season-result{grid-template-columns:1fr 1fr;row-gap:12px}.season-result>div:first-child{grid-column:1/-1}.season-result>div:nth-child(2){border:0}.season-result>div{padding:0 9px}.season-result small{font-size:11px}.season-result b{font-size:clamp(13px,4vw,17px)}}
+@media(max-width:720px){.season-result{grid-template-columns:1fr 1fr;row-gap:7px}.season-result>div:first-child{grid-column:1/-1}.season-result>div:nth-child(2){border:0}.season-result>div{padding:0 9px}.season-result small{font-size:11px}.season-result b{font-size:clamp(13px,3.8vw,15px)}}
 #pj-amount{margin-top:20px;line-height:1.5;font-weight:700;min-height:22px;font-size:14px}
 #pj-use{background:transparent;color:inherit;border:1px solid var(--line);padding:8px 12px;border-radius:10px;cursor:pointer;font:inherit;font-size:13px}
 @media print{#pj-map{overflow:visible}#pj-map table{min-width:0;border-spacing:2px}#pj-map :is(td,th){height:30px;font-size:10px!important;padding:0 1px}#pj-use{display:none}}
@@ -1813,7 +1813,7 @@ function renderBalance(){const y=qs('yearSelect').value,p=periodBounds(),view=qs
 function renderTable(){tableRows('dataBody');qs('dataNote').textContent='Os valores são recalculados automaticamente a cada lançamento salvo.'}
 function paidMonths(values){return values.filter(v=>Number.isFinite(Number(v))&&Number(v)>0).length}
 function renderSac(){
-const root=document.getElementById('sac706'),q=id=>root.querySelector('#'+id),br=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),round=x=>Math.round(x*100)/100,r=.070197/12;
+const root=document.getElementById('sac706'),q=id=>root.querySelector('#'+id),br=v=>reaisFormat.format(v),round=x=>Math.round(x*100)/100,r=.070197/12;
 let short=q('tempo').getAttribute('aria-pressed')==='true'
 function num(id){
 let s=q(id).value.trim().replace(/\s/g,'').replace(/^R\$/,'')
@@ -1910,7 +1910,7 @@ draw()
 }
 function renderProjections(){
  if(qs('tab-projections').classList.contains('hidden'))return;
- const field=k=>qs('pj-'+k),brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+ const field=k=>qs('pj-'+k),brl=n=>reaisFormat.format(n);
  const now=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date()).slice(0,7);
  function parse(k){
  const s=field(k).value.replace(/R\$|\s/g,'');
@@ -1968,7 +1968,7 @@ function renderProjections(){
  const key=ys[j]+'-'+i;
  if(ys[j])amounts.set(key,Math.round(v*100));
  const attrs=ys[j]?' data-status="'+status+'" data-month="'+key+'" aria-pressed="false"':'';
- return '<td class="'+cls+'"><button type="button"'+attrs+' title="'+desc+'" aria-label="'+desc+'">'+(v/1000).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'</button></td>'
+ return '<td class="'+cls+'"><button type="button"'+attrs+' title="'+desc+'" aria-label="'+desc+'">'+seasonNumber.format(v/1000)+'</button></td>'
  }).join('')+'</tr>').join('')+'</tbody></table>';
  function showResult(key){
  const [year,index]=key.split('-'),i=Number(index),avg=Math.round(means[i]*100),value=amounts.get(key),delta=value-avg;
@@ -2009,7 +2009,12 @@ function renderProjections(){
  };
  summarize();
 }
-function renderAll(){
+const drawnTabs=new Set();
+const seasonNumber=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+function renderAll(tabSwitch=false){
+  if(tabSwitch!==true)drawnTabs.clear();
+  const tabName=document.querySelector('.tab.active')?.dataset.tab||'overview';
+  if(drawnTabs.has(tabName)&&tabName!=='projections')return;
   renderProjections();
   // Garante que a lista de anos exista antes de calcular o período.
   if(!Array.isArray(years)||!years.length){
@@ -2021,11 +2026,11 @@ function renderAll(){
   if(compareMode&&qs('viewSelect'))qs('viewSelect').value='monthly';
   renderingPeriod=periodBounds();
   try{
-  updatePeriodBadges();
-  renderKpis();
+  if(!drawnTabs.size){updatePeriodBadges();renderKpis();}
   const activeTab=document.querySelector('.tab.active')?.dataset.tab||'overview';
   const draw={overview:renderOverview,costs:renderCosts,finance:renderFinance,balance:renderBalance,data:renderTable};
   draw[activeTab]?.();
+  drawnTabs.add(activeTab);
   }finally{renderingPeriod=null}
 }
 
@@ -2499,7 +2504,7 @@ qs('editModalClose').addEventListener('click',()=>qs('editModal').classList.remo
  window.addEventListener('pageshow',event=>{if(event.persisted && document.body.classList.contains('dark'))apply(false)});
  qs('themeBtn').addEventListener('click',()=>apply(!document.body.classList.contains('dark')));
 })();qs('printBtn').addEventListener('click',()=>window.print());
-document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));document.querySelectorAll('section[id^="tab-"]').forEach(s=>s.classList.add('hidden'));btn.classList.add('active');const target=qs('tab-'+btn.dataset.tab);if(btn.dataset.tab==='projections'&&target.classList.contains('hidden'))qs('extra').value='0,00';target.classList.remove('hidden');try{renderAll()}catch(e){console.error('Erro ao renderizar o dashboard:',e)}}));
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));document.querySelectorAll('section[id^="tab-"]').forEach(s=>s.classList.add('hidden'));btn.classList.add('active');const target=qs('tab-'+btn.dataset.tab);if(btn.dataset.tab==='projections'&&target.classList.contains('hidden'))qs('extra').value='0,00';target.classList.remove('hidden');try{renderAll(true)}catch(e){console.error('Erro ao renderizar o dashboard:',e)}}));
 function applyDashboardOpeningDefaults(){
   const yearSel=qs('yearSelect'),startSel=qs('monthStartSelect'),endSel=qs('monthEndSelect'),viewSel=qs('viewSelect');
   if(!yearSel||!startSel||!endSel||!viewSel)return;
