@@ -549,6 +549,15 @@ body.dark #pj-pick button[aria-pressed=true]{background:#19355d;color:#bfdbfe}
 #pj-totals b{display:block;font-size:16px;color:var(--blue)}
 body.dark #pj-totals b{color:#93c5fd}
 @media print{#pj-pick button{display:none}#pj-map button{min-height:0}}
+.season-result{display:grid;grid-template-columns:1.3fr 1fr 1fr;align-items:center;border:1px solid var(--line);border-left:4px solid var(--tone);border-radius:14px;background:linear-gradient(110deg,color-mix(in srgb,var(--tone) 8%,var(--card)),var(--card));padding:15px 0;color:var(--ink)}
+.season-result>div{padding:0 clamp(12px,2vw,30px)}
+.season-result>div+div{border-left:1px solid var(--line)}
+.season-result small{font-size:12px;color:var(--muted)}
+.season-result b{display:block;font-size:clamp(16px,1.6vw,22px);letter-spacing:-.035em}
+.season-result span{display:inline-block;margin-left:8px;color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent);padding:2px 10px;border-radius:20px;font-size:12px}
+.season-result>div:first-child b{font-size:clamp(24px,2.3vw,32px)}
+.season-result>div:last-child b{color:var(--tone)}
+@media(max-width:720px){.season-result{grid-template-columns:1fr 1fr;row-gap:12px}.season-result>div:first-child{grid-column:1/-1}.season-result>div:nth-child(2){border:0}.season-result>div{padding:0 9px}.season-result small{font-size:11px}.season-result b{font-size:clamp(13px,4vw,17px)}}
 #pj-amount{margin-top:20px;line-height:1.5;font-weight:700;min-height:22px;font-size:14px}
 #pj-use{background:transparent;color:inherit;border:1px solid var(--line);padding:8px 12px;border-radius:10px;cursor:pointer;font:inherit;font-size:13px}
 @media print{#pj-map{overflow:visible}#pj-map table{min-width:0;border-spacing:2px}#pj-map :is(td,th){height:30px;font-size:10px!important;padding:0 1px}#pj-use{display:none}}
@@ -1958,9 +1967,17 @@ function renderProjections(){
  const desc=names[i]+' · '+(ys[j]||'Média')+' · '+brl(v)+(status?' · '+status+' · Média de '+brl(means[i]):'');
  const key=ys[j]+'-'+i;
  if(ys[j])amounts.set(key,Math.round(v*100));
- const attrs=ys[j]?' data-month="'+key+'" aria-pressed="false"':'';
+ const attrs=ys[j]?' data-status="'+status+'" data-month="'+key+'" aria-pressed="false"':'';
  return '<td class="'+cls+'"><button type="button"'+attrs+' title="'+desc+'" aria-label="'+desc+'">'+(v/1000).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'</button></td>'
  }).join('')+'</tr>').join('')+'</tbody></table>';
+ function showResult(key){
+ const [year,index]=key.split('-'),i=Number(index),avg=Math.round(means[i]*100),value=amounts.get(key),delta=value-avg;
+ const status=map.querySelector('[data-month="'+key+'"]').dataset.status;
+ const tone={Bom:'green',Regular:'orange',Ruim:'red'}[status];
+ const pct=avg>0?(Math.abs(delta)*100/avg).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% ':'';
+ const label=delta===0?'Na média':pct+(delta>0?'acima':'abaixo')+' da média';
+ field('amount').innerHTML=`<div class="season-result" style="--tone:var(--${tone})"><div>${MONTHS[i]} de ${year}<span>${status}</span><b>${brl(value/100)}</b></div><div><small>Média de ${MONTHS[i].toLowerCase()}</small><b>${brl(avg/100)}</b></div><div><small>${label}</small><b>${delta>0?'+ ':delta<0?'− ':''}${brl(Math.abs(delta)/100)}</b></div></div>`;
+ }
  function summarize(){
    let cents=0,last='';
    for(const key of selected){
@@ -1970,7 +1987,7 @@ function renderProjections(){
    const n=selected.size;
    for(const button of map.querySelectorAll('button[data-month]')){
      button.setAttribute('aria-pressed',String(selected.has(button.dataset.month)));
-     if(button.dataset.month===last)field('amount').textContent=button.title;
+     if(button.dataset.month===last)showResult(last);
    }
    if(!n)field('amount').textContent='Selecione um mês ou use Ctrl + clique (⌘ no Mac) para marcar vários.';
    field('count').textContent=n;
