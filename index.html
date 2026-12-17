@@ -535,7 +535,20 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 #pj-map th{background:var(--bg);color:inherit}
 #pj-map tr th:first-child{position:sticky;left:0;z-index:1}
 #pj-map button{color:inherit;background:none;padding:4px 0;width:100%;border:none;font:inherit;cursor:pointer}
-#pj-map button:focus{outline:2px solid var(--orange)}
+#pj-map button:focus-visible{outline:2px solid var(--orange)}
+#pj-map td:has(button[aria-pressed=true]){box-shadow:inset 0 0 0 3px #245ded}
+#pj-map button[aria-pressed=true]{font-weight:800}
+#pj-map button[aria-pressed=true]::before{content:'✓ ';font-size:11px}
+#pj-map button{height:100%;min-height:38px}
+#pj-pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+#pj-pick button{font:inherit;font-weight:700;font-size:13px;color:inherit;border:1px solid var(--line);padding:10px;border-radius:10px;background:var(--bg);cursor:pointer}
+#pj-pick button[aria-pressed=true]{background:#dbeafe;color:#1d4ed8;border-color:#93c5fd}
+body.dark #pj-pick button[aria-pressed=true]{background:#19355d;color:#bfdbfe}
+#pj-pick button:disabled{opacity:.5;cursor:default}
+#pj-totals{display:flex;flex-wrap:wrap;gap:12px 26px;flex:1 1 340px;font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted)}
+#pj-totals b{display:block;font-size:16px;color:var(--blue)}
+body.dark #pj-totals b{color:#93c5fd}
+@media print{#pj-pick button{display:none}#pj-map button{min-height:0}}
 #pj-amount{margin-top:20px;line-height:1.5;font-weight:700;min-height:22px;font-size:14px}
 #pj-use{background:transparent;color:inherit;border:1px solid var(--line);padding:8px 12px;border-radius:10px;cursor:pointer;font:inherit;font-size:13px}
 @media print{#pj-map{overflow:visible}#pj-map table{min-width:0;border-spacing:2px}#pj-map :is(td,th){height:30px;font-size:10px!important;padding:0 1px}#pj-use{display:none}}
@@ -578,6 +591,10 @@ body.dark #pj-scenario button[value="1.15"][aria-pressed=true]{color:#6ee7b7;bac
 <div class="card"><div class="card-title">Sazonalidade da receita</div>
 
 <div id="pj-amount" aria-live="polite">Selecione um mês para ver a receita exata.</div>
+<div id="pj-pick">
+<div id="pj-totals" aria-live="polite" aria-atomic="true"><span>Meses selecionados<b id="pj-count">0</b></span><span>Soma<b id="pj-sum">—</b></span><span>Média mensal<b id="pj-avg">—</b></span></div>
+<button id="pj-multi" type="button" aria-pressed="false">Selecionar vários</button>
+<button id="pj-clear" type="button" disabled>Limpar seleção</button></div>
 <div id="pj-map"></div>
 <div id="pj-key"><span class="pj-good">Bom · mais de 10% acima</span><span class="pj-mid">Regular · até 10% de variação</span><span class="pj-low">Ruim · mais de 10% abaixo</span></div></div>
 <div id="sac706" lang="pt-BR">
@@ -1891,15 +1908,49 @@ function renderProjections(){
  forecast()
  };
  field('options').oninput=forecast;forecast();
- field('amount').textContent='Selecione um mês para ver a receita exata.';
+ const map=field('map'),multi=field('multi'),clear=field('clear');
+ const selected=map.selectedMonths??=new Set();
+ const amounts=new Map();
  field('map').innerHTML='<table aria-label="Receita mensal em milhares de reais"><thead><tr><th>Ano</th>'+names.map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>'+[...matrix,means].map((row,j)=>'<tr><th>'+(ys[j]||'Média')+'</th>'+row.map((v,i)=>{
  if(!Number.isFinite(v))return '<td style="background:var(--bg);font-size:11px">Pendente</td>';
  const diff=Math.round((v-means[i])*100000),limit=Math.round(Math.abs(means[i])*10000);
  const [cls,status]=j===ys.length?['','']:diff>limit?['pj-good','Bom']:diff< -limit?['pj-low','Ruim']:['pj-mid','Regular'];
  const desc=names[i]+' · '+(ys[j]||'Média')+' · '+brl(v)+(status?' · '+status+' · Média de '+brl(means[i]):'');
- return '<td class="'+cls+'"><button type="button" title="'+desc+'" aria-label="'+desc+'">'+(v/1000).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'</button></td>'
+ const key=ys[j]+'-'+i;
+ if(ys[j])amounts.set(key,Math.round(v*100));
+ const attrs=ys[j]?' data-month="'+key+'" aria-pressed="false"':'';
+ return '<td class="'+cls+'"><button type="button"'+attrs+' title="'+desc+'" aria-label="'+desc+'">'+(v/1000).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'</button></td>'
  }).join('')+'</tr>').join('')+'</tbody></table>';
- field('map').onclick=e=>{if(e.target.title)field('amount').textContent=e.target.title}
+ function summarize(){
+   let cents=0,last='';
+   for(const key of selected){
+     if(!amounts.has(key)){selected.delete(key);continue}
+     cents+=amounts.get(key);last=key;
+   }
+   const n=selected.size;
+   for(const button of map.querySelectorAll('button[data-month]')){
+     button.setAttribute('aria-pressed',String(selected.has(button.dataset.month)));
+     if(button.dataset.month===last)field('amount').textContent=button.title;
+   }
+   if(!n)field('amount').textContent='Selecione um mês ou use Ctrl + clique (⌘ no Mac) para marcar vários.';
+   field('count').textContent=n;
+   field('sum').textContent=n?brl(cents/100):'—';
+   field('avg').textContent=n?brl(Math.round(cents/n)/100):'—';
+   clear.disabled=!n;
+ }
+ multi.onclick=()=>multi.setAttribute('aria-pressed',String(multi.getAttribute('aria-pressed')!=='true'));
+ clear.onclick=()=>{selected.clear();summarize()};
+ map.onclick=e=>{
+   const button=e.target.closest('button');
+   if(!button)return;
+   const key=button.dataset.month;
+   if(!key){field('amount').textContent=button.title;return}
+   const multiple=e.ctrlKey||e.metaKey||multi.getAttribute('aria-pressed')==='true';
+   if(!multiple)selected.clear();
+   if(selected.has(key))selected.delete(key);else selected.add(key);
+   summarize();
+ };
+ summarize();
 }
 function renderAll(){
   renderProjections();
