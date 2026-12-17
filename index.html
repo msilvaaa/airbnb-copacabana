@@ -660,7 +660,7 @@ body.dark #pj-scenario button[value="1.15"][aria-pressed=true]{color:#6ee7b7;bac
 <details><summary class="cursor-interaction">Ver juros por ano</summary>
 <div id="sacAnnual" class="result"></div>
 <p><small id="sacConfirmed"></small></p>
-<small>Até dez/2023, juros do extrato da Caixa. De jan/2024 a nov/2026, estimativa pelo valor de Apartamento e pelo prazo SAC de cada mês, com tarifa de R$ 25, seguro do imóvel de R$ 41,29 e seguro de vida proporcional ao saldo, conforme dez/2023. A partir de dez/2026, juros sobre o saldo estimado antes da parcela, com TR zero. O FGTS e mudanças nos encargos podem afetar a estimativa.</small>
+<small>Até dez/2023, juros do extrato da Caixa. De jan/2024 a dez/2025, estimativa pelo valor de Apartamento e pelo prazo SAC de cada mês, com tarifa de R$ 25, seguro do imóvel de R$ 41,29 e seguro de vida proporcional ao saldo, conforme dez/2023. Em 2026, estimamos os juros das 12 parcelas pela coluna “Amortização + Juros” do demonstrativo da Caixa de 17/12/2026, sem seguros e tarifas, pelo SAC a 7,0197% ao ano. A partir de jan/2027, juros sobre o saldo estimado antes da parcela, com TR zero. O FGTS e mudanças nos encargos podem afetar a estimativa.</small>
 </details>
 <div id="sacHistory" class="card-sub"></div>
 <details><summary>Como o saldo foi calculado</summary>
@@ -1844,11 +1844,17 @@ function includeInterest(m,amount){
 // No SAC, prestação menos custos fixos = saldo inicial × (juros + 1/prazo + seguro proporcional).
 const insuranceRate=66.75/(213997.77+561.67);
 for(const {m,v} of rows){
- if(m<2024*12||m>base.m||v<=66.29)continue;
+ if(m<2024*12||m>=2026*12||v<=66.29)continue;
  const remaining=381-(m-2024*12);
  const opening=(v-66.29)/(r+1/remaining+insuranceRate);
  includeInterest(m,opening*r);
 }
+// Caixa 17/12/2026, parcelas 64–75. Amortização + juros em centavos.
+const sac2026=[178451,135235,126471,126449,126330,126307,126283,126255,126228,126198,126111,126080];
+sac2026.forEach((cents,i)=>{
+ const months=420-(64+i)+1;
+ includeInterest(2026*12+i,(cents/100)*r/(r+1/months));
+});
 q('sacSource').textContent='Saldo de referência até '+label(base.m)+' · '+br(b);
 let log=[],last=base.m,warning='';
 let previous=rows.filter(a=>a.m<=base.m).pop();
@@ -1859,7 +1865,7 @@ for(const {m,v} of rows){
  if(!previous){warning='Falta a prestação anterior para estimar os encargos.';break}
  const j=round(b*r),principal=round(v-j-estimateFees());
  if(principal<=0||principal>b){warning='Confira a prestação e os encargos de '+label(m)+'. Cálculo interrompido.';break}
- b=round(b-principal);n=b?n-1:0;includeInterest(m,j);used++;last=m;previous={m,v};
+ b=round(b-principal);n=b?n-1:0;if(m>=2027*12)includeInterest(m,j);used++;last=m;previous={m,v};
  log.push('<p>'+label(m)+' · Pago '+br(v)+' · Juros estimados '+br(j)+' · Amortização estimada '+br(principal)+'</p>')
 }
 q('sacRows').innerHTML=log.join('');
@@ -1869,7 +1875,7 @@ q('sacThrough').textContent=(39+count)+' parcelas até '+label(through);
 q('sacEstimated').textContent=br(estimated/100);
 q('sacEstimatedCount').textContent=count ? count+' de '+(39+count)+' parcelas · '+label(firstEstimate)+(firstEstimate===through?'':' a '+label(through)) : 'Nenhuma parcela estimada';
 q('sacConfirmed').textContent='Juros confirmados pela Caixa até dez/2023 · '+br(verified/100);
-q('sacAnnual').innerHTML=[...annual].map(([year,cents])=>'<div class="flex"><span>'+year+(year<=2023?' · Confirmado':' · Estimado')+'</span><b>'+br(cents/100)+'</b></div>').join('');
+q('sacAnnual').innerHTML=[...annual].map(([year,cents])=>'<div class="flex"><span>'+year+(year<=2023?' · Confirmado':year===2026?' · Estimado pelo extrato':' · Estimado')+'</span><b>'+br(cents/100)+'</b></div>').join('');
 q('sacHistory').textContent=warning||(last-base.m>used?'Meses sem pagamento ignorados.':count+39<rows.length?'Há parcelas sem dados suficientes para estimar os juros.':'');
 q('sacHistory').hidden=!q('sacHistory').textContent;
 q('sacRef').textContent=previous?'Última prestação registrada · '+label(previous.m)+' · '+br(previous.v):'Sem prestação anterior para referência.';
