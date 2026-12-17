@@ -2129,22 +2129,35 @@ async function updateEditorMode(){const t=qs('editType').value,isCat=t==='fixedC
 function syncFixedTotalPreview(){const y=String(qs('editYear').value),m=Number(qs('editMonth').value);let total=0,has=false;FIXED_COMPOSITION_NAMES.forEach(name=>{const v=categoryValue(y,m,name);if(v!=null&&Number.isFinite(Number(v))){total+=Number(v);has=true}});const financing=DATA.financing?.[y]?.[m];if(financing!=null&&Number.isFinite(Number(financing))){total+=Number(financing);has=true}qs('editFixedTotalPreview').value=fmt(DATA.fixed?.[y]?.[m]??null);}
 function syncEditValue(){const y=String(qs('editYear').value||''),m=Number(qs('editMonth').value),t=qs('editType').value,o=loadOverrides();
   editorDirty=false;editBase=fieldVersion();qs('editAddValue').value='';
-  if(t==='fixedCategory'){refreshCategorySelector();const name=qs('editCategory').value,saved=o.fixedCategory?.[y]?.[name]?.[String(m)],current=categoryValue(y,m,name);qs('editValue').value=saved??(current??'');qs('saveState').textContent=saved!=null?'Existe um lançamento manual salvo para esta categoria.':'Valor original / vazio.';return}
-  const saved=o[t]?.[y]?.[String(m)],current=DATA[t]?.[y]?.[m];qs('editValue').value=current??'';qs('saveState').textContent=saved!=null?'Existe um lançamento manual salvo.':'Valor original / vazio.'
+  if(t==='fixedCategory'){refreshCategorySelector();const name=qs('editCategory').value,saved=o.fixedCategory?.[y]?.[name]?.[String(m)],current=categoryValue(y,m,name);qs('editValue').value=displayEditAmount(saved??current);qs('saveState').textContent=saved!=null?'Existe um lançamento manual salvo para esta categoria.':'Valor original / vazio.';return}
+  const saved=o[t]?.[y]?.[String(m)],current=DATA[t]?.[y]?.[m];qs('editValue').value=displayEditAmount(current);qs('saveState').textContent=saved!=null?'Existe um lançamento manual salvo.':'Valor original / vazio.'
 }
 function parseEditAmount(raw,empty=NaN){
-  const value=String(raw).trim();
+  let value=String(raw).trim();
   if(!value)return empty;
-  if(!/^(?:\d+(?:[.,]\d{1,2})?|[.,]\d{1,2})$/.test(value))return NaN;
-  return Number(value.replace(',','.'));
+  value=value.replace(/^R\$\s*/i,'').replace(/[\u00a0\u202f]/g,' ');
+  // Um grupo final de três dígitos é milhar. Centavos têm um ou dois.
+  if(/^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d{1,2})?$/.test(value))value=value.replaceAll('.','');
+  else if(/^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d{1,2})?$/.test(value))value=value.replaceAll(',','');
+  else if(/^[1-9]\d{0,2}(?: \d{3})+(?:[.,]\d{1,2})?$/.test(value))value=value.replaceAll(' ','');
+  if(!/^(?:\d+|(?:\d*)[.,]\d{1,2})$/.test(value))return NaN;
+  const [whole,cents='']=value.split(/[.,]/);
+  const amount=Number(whole+cents.padEnd(2,'0'));
+  return Number.isSafeInteger(amount)?amount/100:NaN;
 }
+const editAmountFormat=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function displayEditAmount(value){return value==null||value===''?'':editAmountFormat.format(value)}
+for(const id of ['editValue','editAddValue'])qs(id).addEventListener('blur',function(){
+  const amount=parseEditAmount(this.value);
+  if(Number.isFinite(amount))this.value=displayEditAmount(amount);
+});
 qs('confirmAddValueBtn').addEventListener('click',()=>{
   const add=parseEditAmount(qs('editAddValue').value),base=parseEditAmount(qs('editValue').value,0);
   if(!Number.isFinite(add)||!Number.isFinite(base+add)){
     qs('saveState').textContent='Informe valores válidos para somar. Use ponto ou vírgula para os centavos.';
     return;
   }
-  qs('editValue').value=(base+add).toFixed(2);
+  qs('editValue').value=displayEditAmount(base+add);
   qs('editAddValue').value='';
   editorDirty=true;
   qs('saveState').textContent='Valor somado. Confira o novo total e clique em Salvar.';
