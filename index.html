@@ -637,8 +637,8 @@ body.dark #pj-scenario button[value="1.15"][aria-pressed=true]{color:#6ee7b7;bac
 <div class="flex"><h3>Seu financiamento</h3><small>Contrato de 420 meses</small></div>
 <div class="sac-grid sac-overview" aria-live="polite">
 <div><small>Valor financiado</small><strong class="blue">R$ 250.000,00</strong></div>
-<div><small>Total pago em prestações</small><strong class="green" id="sacPaidTotal"></strong><small id="sacPaidPeriod"></small></div>
 <div><small id="tipo">Saldo devedor</small><strong id="saldo"></strong></div>
+<div><small>Total pago em prestações</small><strong class="green" id="sacPaidTotal"></strong><small id="sacPaidPeriod"></small></div>
 <div><small>Prazo restante</small><strong id="prazo"></strong></div>
 </div>
 <div class="flex"><div aria-live="polite"><small>Redução do saldo devedor</small><strong class="green" id="sacReduction"></strong></div><b class="green" id="percent"></b></div>
@@ -1886,8 +1886,8 @@ res.innerHTML='<div class="flex result"><div><small>Próxima prestação estimad
 <div class="flex result"><b>Financiamento simulado</b><small>Contrato de 420 meses</small></div>
 <div class="sac-grid sac-overview">
 <div><small>Valor financiado</small><strong class="blue">${br(250000)}</strong></div>
-<div><small>Total pago em prestações</small><strong class="green">${q('sacPaidTotal').textContent}</strong><small>${q('sacPaidPeriod').textContent}</small></div>
 <div><small>Saldo devedor após o extra</small><strong class="blue" id="simBalance">${br(d)}</strong></div>
+<div><small>Total pago em prestações</small><strong class="green">${q('sacPaidTotal').textContent}</strong><small>${q('sacPaidPeriod').textContent}</small></div>
 <div><small>Prazo restante</small><strong id="simTerm">${k} meses</strong></div>
 </div>
 <div class="flex"><div><small>Redução do saldo devedor</small><strong class="green" id="simReduction">${br(round(250000-d))}</strong></div><b class="green">${((250000-d)/2500).toFixed(2).replace('.',',')}%</b></div>
