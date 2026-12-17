@@ -545,9 +545,9 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 #pj-pick button[aria-pressed=true]{background:#dbeafe;color:#1d4ed8;border-color:#93c5fd}
 body.dark #pj-pick button[aria-pressed=true]{background:#19355d;color:#bfdbfe}
 #pj-pick button:disabled{opacity:.5;cursor:default}
-#pj-totals{text-align:center;display:flex;flex-wrap:wrap;gap:12px 26px;flex:1 1 340px;font-variant-numeric:tabular-nums;font-size:12px;color:var(--muted)}
-#pj-totals b{display:block;font-size:16px;color:var(--blue)}
-body.dark #pj-totals b{color:#93c5fd}
+
+
+
 @media print{#pj-pick button{display:none}#pj-map button{min-height:0}}
 .season-result{display:grid;grid-template-columns:1.25fr 1fr 1fr;max-width:590px;align-items:center;border:1px solid var(--line);border-left:4px solid var(--tone);border-radius:14px;background:linear-gradient(110deg,color-mix(in srgb,var(--tone) 8%,var(--card)),var(--card));padding:6px 0;color:var(--ink);line-height:1.35;font-size:13px}
 .season-result>div{padding:0 11px}
@@ -601,7 +601,7 @@ body.dark #pj-scenario button[value="1.15"][aria-pressed=true]{color:#6ee7b7;bac
 
 <div id="pj-amount" aria-live="polite">Selecione um mês para ver a receita exata.</div>
 <div id="pj-pick">
-<div id="pj-totals" aria-live="polite" aria-atomic="true"><span>Meses selecionados<b id="pj-count">0</b></span><span>Soma<b id="pj-sum">—</b></span><span>Média mensal<b id="pj-avg">—</b></span></div>
+
 <button id="pj-multi" type="button" aria-pressed="false">Selecionar vários</button>
 <button id="pj-clear" type="button" disabled>Limpar seleção</button></div>
 <div id="pj-map"></div>
@@ -1987,12 +1987,11 @@ function renderProjections(){
    const n=selected.size;
    for(const button of map.querySelectorAll('button[data-month]')){
      button.setAttribute('aria-pressed',String(selected.has(button.dataset.month)));
-     if(button.dataset.month===last)showResult(last);
+
    }
    if(!n)field('amount').textContent='Selecione um mês ou use Ctrl + clique (⌘ no Mac) para marcar vários.';
-   field('count').textContent=n;
-   field('sum').textContent=n?brl(cents/100):'—';
-   field('avg').textContent=n?brl(Math.round(cents/n)/100):'—';
+   else if(n===1)showResult(last);
+   else field('amount').innerHTML=`<div class="season-result" style="--tone:var(--blue);text-align:center;font-variant-numeric:tabular-nums"><div><small>Meses selecionados</small><b id="pj-count">${n}</b></div><div><small>Soma</small><b id="pj-sum">${brl(cents/100)}</b></div><div><small>Média mensal</small><b id="pj-avg">${brl(Math.round(cents/n)/100)}</b></div></div>`;
    clear.disabled=!n;
  }
  multi.onclick=()=>multi.setAttribute('aria-pressed',String(multi.getAttribute('aria-pressed')!=='true'));
@@ -2001,7 +2000,7 @@ function renderProjections(){
    const button=e.target.closest('button');
    if(!button)return;
    const key=button.dataset.month;
-   if(!key){field('amount').textContent=button.title;return}
+   if(!key){selected.clear();summarize();field('amount').textContent=button.title;return}
    const multiple=e.ctrlKey||e.metaKey||multi.getAttribute('aria-pressed')==='true';
    if(!multiple)selected.clear();
    if(selected.has(key))selected.delete(key);else selected.add(key);
