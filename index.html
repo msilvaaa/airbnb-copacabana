@@ -512,7 +512,11 @@ svg.cost-ring text{color:inherit;fill:currentColor!important}
 }
 </style></head>
 <body>
-<style>.waiting .app>:not(.topbar),.waiting .topbar>:not(#syncStatus){visibility:hidden}
+<style>.waiting .app>:not(.topbar):not(#bootSummary),.waiting .topbar .actions,.waiting .rating-line,.waiting .rating-goals{display:none!important}
+body:not(.waiting) #bootSummary{display:none}
+#bootSummary{margin-top:16px}
+#bootSummary p{font-size:13px;color:var(--muted)}
+#bootSummary .k-val:empty{height:22px;width:75%;border-radius:6px;background:var(--line);margin-top:8px}
 .topbar:has(#syncStatus){padding-top:42px}
 #syncStatus{position:absolute;top:10px;left:12px;right:12px;text-align:center;font-size:13px;line-height:18px;color:#fff;background:transparent;text-wrap:balance}
 @media(max-width:440px){.topbar:has(#syncStatus){padding-top:56px}}
@@ -522,6 +526,7 @@ svg.cost-ring text{color:inherit;fill:currentColor!important}
 <script>document.body.classList.add('waiting')</script>
 <div class="app">
 <div class="topbar"><div id="syncStatus" role="status">Carregando dados do dashboard…</div><div class="brand"><div class="brand-title"><div class="title">Airbnb - Copacabana Rio de Janeiro</div><div class="rating-line"><span class="rating" id="mainRating">★ Pendente</span><span class="rating-reviews" id="ratingReviewCount">Avaliações pendentes</span></div><div class="rating-goals"><span id="ratingGoalNext"></span><span id="ratingGoalFive"></span></div><div class="subtitle"></div></div></div><div class="actions"><button class="action primary" id="editBtn">✎ Editar dados</button><button class="action" id="printBtn">⎙ Imprimir</button><button class="action" id="themeBtn">☾</button></div></div>
+<div id="bootSummary"><p id="bootNote"></p><div class="kpis"></div></div>
 <div class="nav"><button class="tab active" data-tab="overview">Visão geral</button><button class="tab" data-tab="balance">Balanço</button><button class="tab" data-tab="costs">Custos</button><button class="tab" data-tab="finance">Financiamento</button><button class="tab" data-tab="projections">Projeções</button><div class="sheet-actions"><button type="button" class="sheet-link" data-sheet="reservas"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>Reservas</button><button type="button" class="sheet-link" data-sheet="porta"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>Porta</button></div></div>
 <div class="controls"><div class="ctrl"><label>Ano</label><select id="yearSelect" autocomplete="off"></select></div><div class="ctrl month-filter-ctrl"><label>Mês</label><select id="monthSelect" autocomplete="off"><option value="all">Todos os meses</option></select></div><div class="ctrl"><label>Mês inicial</label><select id="monthStartSelect" autocomplete="off"></select></div><div class="ctrl"><label>Mês final</label><select id="monthEndSelect" autocomplete="off"></select></div><div class="ctrl"><label>Visão</label><select id="viewSelect" autocomplete="off"><option value="annual">Anual</option><option value="monthly">Mensal</option></select></div><div class="compare-row"><button id="compareBtn" class="compare-btn" type="button">⇄ Comparar</button></div></div><div class="period-note">O período selecionado é aplicado às abas financeiras. Na visão <strong>Mensal</strong>, você vê os meses do intervalo; na visão <strong>Anual</strong>, compara os anos usando somente esse mesmo período.</div>
 
@@ -955,6 +960,7 @@ async function loadCloudOverrides(allowPublic=false){
 }
 function legacyOverrides(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch(e){return {}}}
 async function writeCloudRow(user,ano,mes,tipo,categoria,valor){
+  try{sessionStorage.removeItem(previewKey)}catch{}
   financeRevision++;
   if(!cloudUser) throw new Error('not_authenticated');
   const payload=await apiRequest('POST',{ano,mes,valor,tipo,categoria:categoria||'',expectedId:versions.get(versionKey(tipo,ano,mes,categoria||''))||'0'});
@@ -2608,6 +2614,7 @@ async function refreshFinance(){
         if(activeGraph.querySelector('svg'))openChartModal(activeGraph);else closeChartModal();
       }
     }
+    savePreview();
     initializedFinance=true;retries=0;
     edit.disabled=false;
     document.body.classList.remove('waiting');
@@ -2628,7 +2635,33 @@ window.addEventListener('pageshow',e=>{if(e.persisted)refreshFinance()});
 document.addEventListener('visibilitychange',refreshFinance);
 for(const id of ['editModalClose','cancelEditBtn'])qs(id).addEventListener('click',refreshFinance);
 setInterval(refreshFinance,30000);
+// Read-only text preview, never merged with DATA or sent to the editor.
+const previewKey='overview-text-v1';
+function previewOverview(){
+ let snapshot;
+ try{snapshot=JSON.parse(sessionStorage.getItem(previewKey))}catch{}
+ const age=Date.now()-snapshot?.time;
+ const valid=age>=0&&age<300000&&Array.isArray(snapshot.values)&&snapshot.values.length===6;
+ if(valid)qs('bootNote').textContent='Prévia de '+new Date(snapshot.time).toLocaleTimeString('pt-BR')+' · Jan/2021 a Dez/2027 · Aguardando confirmação do banco';
+ const grid=qs('bootSummary').querySelector('.kpis');
+ ['Receita','Balanço','Custos totais','Custos fixos','Manutenção','Financiamento'].forEach((label,i)=>{
+   const card=document.createElement('div');card.className='kpi';
+   card.innerHTML='<div class="k-label"></div><div class="k-val"></div>';
+   card.firstChild.textContent=label;
+   if(valid)card.lastChild.textContent=snapshot.values[i];
+   grid.appendChild(card);
+ });
+}
+function savePreview(){
+ try{
+  sessionStorage.removeItem(previewKey);
+  if(compareMode||qs('yearSelect').value!=='all'||qs('monthSelect').value!=='all'||qs('monthStartSelect').value!=='2021-00'||qs('monthEndSelect').value!=='2027-11')return;
+  const values=Array.from(document.querySelectorAll('#kpis .k-val'),el=>el.textContent);
+  if(values.length===6)sessionStorage.setItem(previewKey,JSON.stringify({time:Date.now(),values}));
+ }catch{}
+}
 async function startDashboard(){
+  previewOverview();
   qs('editBtn').disabled=true;
 
   await refreshFinance();
@@ -2663,34 +2696,8 @@ startDashboard();
 
 /* A tela fica estável depois do carregamento inicial.
    Não recarrega gráficos, KPIs ou valores em background. */
-/* Limpeza automática de dados TEMPORÁRIOS ao sair/fechar a página.
-   Não toca no localStorage: os dados do botão "Editar dados" e o usuário salvo permanecem. */
-(function(){
-  const APP_CACHE_VERSION='airbnb-dashboard-cache-v8';
-  try{ sessionStorage.removeItem('dashboard_temp_state'); }catch(e){}
-
-  async function clearTemporaryCaches(){
-    try{
-      if(window.caches && caches.keys){
-        const keys=await caches.keys();
-        await Promise.all(keys.filter(k=>k!==APP_CACHE_VERSION).map(k=>caches.delete(k)));
-      }
-    }catch(e){}
-  }
-
-  // Limpa caches antigos na entrada e dados de sessão na saída.
-  clearTemporaryCaches();
-
-  function clearOnExit(){
-    try{
-      sessionStorage.clear();
-    }catch(e){}
-    clearTemporaryCaches();
-  }
-
-  window.addEventListener('pagehide',clearOnExit,{capture:true});
-  window.addEventListener('beforeunload',clearOnExit,{capture:true});
-})();
+try{sessionStorage.removeItem('dashboard_temp_state')}catch{}
+qs('logoutBtn').addEventListener('click',()=>{try{sessionStorage.removeItem(previewKey)}catch{}});
 
 </script>
 
