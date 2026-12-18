@@ -110,14 +110,14 @@ module.exports = async function handler(req, res) {
 
   if (isPublicRead) {
     const readDashboard = async () => {
-      const [rows, ratings] = await Promise.all([
+      const [rows, ratings] = await sql.transaction([
         sql`SELECT DISTINCT ON (ano, mes, tipo, COALESCE(categoria, ''))
           id, ano, mes, valor, tipo, categoria
           FROM public.airbnb_dashboard
           ORDER BY ano ASC, mes ASC, tipo ASC, COALESCE(categoria, '') ASC, id DESC`,
-        readRatingRows()
-      ]);
-      return setJson(res, 200, { rows: rows.concat(ratings), public: true });
+        sql`SELECT nota_5, nota_4, nota_3, nota_2, nota_1 FROM public.airbnb_rating_config WHERE id = 1`
+      ], {readOnly:true,isolationLevel:"RepeatableRead"});
+      return setJson(res, 200, { rows: rows.concat(ratingRows(ratings[0])), public: true });
     };
     try {
       try {
