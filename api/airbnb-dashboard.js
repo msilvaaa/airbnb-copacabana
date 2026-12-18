@@ -106,17 +106,10 @@ module.exports = async function handler(req, res) {
 
   if (!sql) return setJson(res, 503, { error: "Neon is not configured" });
 
-  try {
-    await prepareSchema();
-  } catch (error) {
-    console.error("Neon schema initialization error:", error);
-    return setJson(res, 500, { error: error?.message || "Neon schema initialization failed" });
-  }
-
   const isPublicRead = req.method === "GET" && (req.query?.public === "1" || req.query?.public === "true");
 
   if (isPublicRead) {
-    try {
+    const readDashboard = async () => {
       const [rows, ratings] = await Promise.all([
         sql`SELECT DISTINCT ON (ano, mes, tipo, COALESCE(categoria, ''))
           id, ano, mes, valor, tipo, categoria
@@ -125,11 +118,27 @@ module.exports = async function handler(req, res) {
         readRatingRows()
       ]);
       return setJson(res, 200, { rows: rows.concat(ratings), public: true });
+    };
+    try {
+      try {
+        return await readDashboard();
+      } catch (err) {
+        if (err.code !== '42P01') throw err;
+        await prepareSchema();
+        return await readDashboard();
+      }
     } catch (error) {
       console.error("Neon public read error:", error);
       return setJson(res, 500, { error: error?.message || "Internal server error" });
     }
   }
+  try {
+    await prepareSchema();
+  } catch (error) {
+    console.error("Neon schema initialization error:", error);
+    return setJson(res, 500, { error: error?.message || "Neon schema initialization failed" });
+  }
+
   const user = await authenticateRequest(req);
   if (!user?.id) return setJson(res, 401, { error: "Unauthorized" });
 
