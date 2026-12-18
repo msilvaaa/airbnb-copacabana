@@ -21,7 +21,7 @@ function fetchWithTimeout(url,options={},timeoutMs=5000){
 }
 
 const publicFinanceUrl=()=>'/api/airbnb-dashboard?public=1&_sync='+Date.now();
-let firstFinanceRead=document.hidden?null:fetchWithTimeout(publicFinanceUrl(),{credentials:'include',cache:'no-store'},5000);
+let firstFinanceRead=document.hidden?null:fetchWithTimeout(publicFinanceUrl(),{credentials:'include',cache:'no-store'},12000);
 firstFinanceRead?.catch(()=>{});
 document.addEventListener('visibilitychange',()=>{firstFinanceRead=null},{once:true});
 </script>
@@ -818,7 +818,7 @@ async function apiRequest(method,body,publicRead=false){
   if(method==='GET') options.cache='no-store';
   const initial=publicRead&&method==='GET'&&firstFinanceRead;
   if(initial)firstFinanceRead=null;
-  let response=await (initial||fetchWithTimeout(endpoint,options,writing?12000:5000));
+  let response=await (initial||fetchWithTimeout(endpoint,options,publicRead||writing?12000:5000));
   // Somente uma recusa anterior à gravação permite repetir a operação.
   if(!publicRead&&response.status===401){
     cloudAuthToken=null;
@@ -2559,15 +2559,21 @@ function resetFiltersToDefault(){
   requestAnimationFrame(()=>{syncMonthPickerUI();syncChoicePickerUI()});
 }
 
-let syncingFinance=false, initializedFinance=false;
+let syncingFinance=false, initializedFinance=false, retryTimer, retries=0;
 async function refreshFinance(){
   if(syncingFinance||writing||document.hidden||qs('loginModal').classList.contains('open'))return;
+  clearTimeout(retryTimer);
   syncingFinance=true;
+  let received=false;
+  const slowTimer=setTimeout(()=>{
+    if(!initializedFinance)qs('syncStatus').textContent='A consulta está demorando. Aguardando os dados atualizados…';
+  },3500);
   const status=qs('syncStatus'), edit=qs('editBtn');
   try{
     const before=JSON.stringify([cloudOverrides,Array.from(versions)]);
     const shared=await loadSharedDashboardData();
     if(!shared||writing)return;
+    received=true;
     if(!initializedFinance||before!==JSON.stringify([shared,Array.from(versions)])){
       DATA=loadMergedData();years=getYears();
       if(initializedFinance){if(!qs('editModal').classList.contains('open'))setSelects();renderAll()}else resetFiltersToDefault();
@@ -2582,16 +2588,19 @@ async function refreshFinance(){
         if(activeGraph.querySelector('svg'))openChartModal(activeGraph);else closeChartModal();
       }
     }
-    initializedFinance=true;
+    initializedFinance=true;retries=0;
     edit.disabled=false;
     document.body.classList.remove('waiting');
     status.classList.remove('syncWarning');
     status.textContent='Dados financeiros sincronizados em '+new Date().toLocaleString('pt-BR');
   }catch(e){
     status.classList.add('syncWarning');
-    status.textContent=initializedFinance?'Sem sincronização. Os valores podem estar desatualizados.':'Sem conexão com o banco. Tentando novamente…';
+    const delay=Math.min(1000*2**Math.min(retries++,4),15000);
+    const reason=received?'Falha ao exibir o painel.':navigator.onLine===false?'Sem internet.':e.status?'Consulta indisponível (HTTP '+e.status+').':e.message?.includes('Tempo limite')?'A consulta demorou demais.':'Não foi possível atualizar os dados.';
+    status.textContent=reason+(initializedFinance?' Os valores podem estar desatualizados.':'')+' Nova tentativa em '+delay/1000+' s.';
+    retryTimer=setTimeout(refreshFinance,delay);
     edit.disabled=true;
-  }finally{syncingFinance=false}
+  }finally{clearTimeout(slowTimer);syncingFinance=false}
 }
 window.addEventListener('focus',refreshFinance);
 window.addEventListener('online',refreshFinance);
