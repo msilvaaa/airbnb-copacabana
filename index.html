@@ -3,9 +3,7 @@
 <head>
 <!-- Vercel Git deploy trigger: 2026-09-24 balance single chart v10 -->
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
+<link rel="icon" href="data:,">
 <meta name="application-version" content="2026-09-24-balance-single-chart-v10">
 <title>Airbnb - Copacabana Rio de Janeiro</title>
 <script>
@@ -40,7 +38,7 @@ async function readFinanceResponse(url,options,timeoutMs=12000){
     return await Promise.race([read(),deadline]);
   }finally{clearTimeout(timer)}
 }
-let firstFinanceRead=document.hidden?null:readFinanceResponse(publicFinanceUrl(),{credentials:'include',cache:'no-store'},12000);
+let firstFinanceRead=document.hidden?null:readFinanceResponse('/api/airbnb-dashboard?public=1',{credentials:'same-origin'},12000);
 firstFinanceRead?.catch(()=>{});
 document.addEventListener('visibilitychange',()=>{firstFinanceRead=null},{once:true});
 </script>
@@ -1285,7 +1283,7 @@ function annualStats(y){const ys=y==='all'?years:[String(y)];let rev=0,fix=0,mai
 function financingTotal(y){const ys=y==='all'?Object.keys(DATA.financing):[String(y)];return ys.reduce((s,yr)=>s+(DATA.financing[yr]||[]).filter(v=>v!=null).reduce((a,b)=>a+b,0),0)}function financingAvg(y){const ys=y==='all'?Object.keys(DATA.financing):[String(y)];const a=ys.flatMap(yr=>(DATA.financing[yr]||[]).filter(v=>v!=null));return a.length?a.reduce((x,z)=>x+z,0)/a.length:null}function financingMonths(y){const ys=y==='all'?Object.keys(DATA.financing):[String(y)];return ys.reduce((n,yr)=>n+(DATA.financing[yr]||[]).filter(v=>v!=null&&v>0).length,0)}
 function coverage(y){if(y==='all')return 'Histórico';const a=(DATA.revenue[String(y)]||[]).filter(v=>v!=null).length,b=Array.from({length:12},(_,i)=>getMonthData(y,i).result!=null).filter(Boolean).length;return String(y)==='2027'?a+' mês(es) de receita':b+'/12 meses com balanço'}
 function theme(){const s=getComputedStyle(document.body);return {muted:s.getPropertyValue('--muted').trim(),line:s.getPropertyValue('--line').trim(),ink:s.getPropertyValue('--ink').trim(),card:s.getPropertyValue('--card').trim()}}
-function svgEl(tag,a={}){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(a).forEach(([k,v])=>e.setAttribute(k,v));return e}function svgBase(el,w=760,h=300){el.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img"></svg>';return el.firstElementChild}function addText(svg,x,y,t,fill,size=11,anchor='middle',weight='400'){const vb=svg?.viewBox?.baseVal,viewWidth=vb?.width||760,viewHeight=vb?.height||300,rect=svg?.getBoundingClientRect?.(),renderedWidth=rect?.width||svg?.clientWidth||viewWidth,renderedHeight=rect?.height||svg?.clientHeight||viewHeight,scale=Math.min(renderedWidth/viewWidth,renderedHeight/viewHeight)||1,scaledSize=12/scale;const e=svgEl('text',{x,y,fill,'font-size':scaledSize,'font-weight':weight,'text-anchor':anchor});e.textContent=t;svg.appendChild(e)}function addLine(svg,x1,y1,x2,y2,stroke,width=1,dash=''){const a={x1,y1,x2,y2,stroke,'stroke-width':width};if(dash)a['stroke-dasharray']=dash;svg.appendChild(svgEl('line',a))}
+function svgEl(tag,a={}){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(a).forEach(([k,v])=>e.setAttribute(k,v));return e}function svgBase(el,w=760,h=300){el.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img"></svg>';return el.firstElementChild}function addText(svg,x,y,t,fill,size=11,anchor='middle',weight='400'){const vb=svg?.viewBox?.baseVal,viewWidth=vb?.width||760,viewHeight=vb?.height||300,rect=svg._chartRect??=svg.getBoundingClientRect(),renderedWidth=rect?.width||svg?.clientWidth||viewWidth,renderedHeight=rect?.height||svg?.clientHeight||viewHeight,scale=Math.min(renderedWidth/viewWidth,renderedHeight/viewHeight)||1,scaledSize=12/scale;const e=svgEl('text',{x,y,fill,'font-size':scaledSize,'font-weight':weight,'text-anchor':anchor});e.textContent=t;svg.appendChild(e)}function addLine(svg,x1,y1,x2,y2,stroke,width=1,dash=''){const a={x1,y1,x2,y2,stroke,'stroke-width':width};if(dash)a['stroke-dasharray']=dash;svg.appendChild(svgEl('line',a))}
 function tip(e,html){const t=qs('tooltip');t.innerHTML=html;t.style.left=(e.clientX+12)+'px';t.style.top=(e.clientY+12)+'px';t.style.opacity=1}function hideTip(){qs('tooltip').style.opacity=0}
 
 const CHART_META=new WeakMap();
@@ -1765,7 +1763,8 @@ function renderOverview(){
     series=[{name:'Receita'+suffix,values:rows.map(d=>d.r),color:COLORS.blue},{name:'Custos fixos'+suffix,values:rows.map(d=>d.f),color:COLORS.lightRed},{name:'Manutenção'+suffix,values:rows.map(d=>d.m),color:COLORS.orange},{name:'Taxa de limpeza'+suffix,values:rows.map(d=>d.cl),color:COLORS.pink},{name:'Balanço'+suffix,values:rows.map(d=>d.result),color:COLORS.green}];
   }else{
     const ys=y==='all'?years:[String(y)]; labels=ys;
-    series=[{name:'Receita',values:ys.map(yr=>periodStats(yr,p.start,p.end).rev),color:COLORS.blue},{name:'Custos fixos',values:ys.map(yr=>periodStats(yr,p.start,p.end).fix),color:COLORS.lightRed},{name:'Manutenção',values:ys.map(yr=>sumPeriodForYear(DATA.maintenance[yr],yr,p)),color:COLORS.orange},{name:'Taxa de limpeza',values:ys.map(yr=>sumPeriodForYear(DATA.cleaning?.[yr],yr,p)),color:COLORS.pink},{name:'Balanço',values:ys.map(yr=>periodStats(yr,p.start,p.end).balance),color:COLORS.green}];
+    const stats=ys.map(yr=>periodStats(yr,p.start,p.end));
+    series=[{name:'Receita',values:stats.map(row=>row.rev),color:COLORS.blue},{name:'Custos fixos',values:stats.map(row=>row.fix),color:COLORS.lightRed},{name:'Manutenção',values:ys.map(yr=>sumPeriodForYear(DATA.maintenance[yr],yr,p)),color:COLORS.orange},{name:'Taxa de limpeza',values:ys.map(yr=>sumPeriodForYear(DATA.cleaning?.[yr],yr,p)),color:COLORS.pink},{name:'Balanço',values:stats.map(row=>row.balance),color:COLORS.green}];
   }
   makeLegend(series); lineChart(qs('mainChart'),labels,series);
   const annualRevenueTitle=qs('annualRevenueChart')?.closest('.card')?.querySelector('.card-title');if(view==='monthly'){const yr=y==='all'?years[years.length-1]:String(y);const points=compareMode?comparisonPoints():p.points;if(annualRevenueTitle)annualRevenueTitle.textContent=compareMode?'Comparação de receita':'Receita mensal';barChart(qs('annualRevenueChart'),points.map(d=>compareMode?MONTHS[d.month]+'/'+d.year:MONTHS[d.month]),points.map(d=>DATA.revenue[d.year]?.[d.month]??null),{color:COLORS.blue,name:compareMode?'Receita':'Receita '+yr});}else{if(annualRevenueTitle)annualRevenueTitle.textContent='Receita por ano';barChart(qs('annualRevenueChart'),years,years.map(yr=>sumPeriodForYear(DATA.revenue[yr],yr,p)),{color:COLORS.blue,name:'Receita no período'});}
