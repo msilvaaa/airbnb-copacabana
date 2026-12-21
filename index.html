@@ -1835,13 +1835,15 @@ function monthlyCategory(){
  qs('costRange').textContent=compareMode||period.monthOnlyAcrossYears?periodLabel():points.length?monthLabel(points[0])+(points.length>1?' a '+monthLabel(points[points.length-1]):''):focusYear;
  qs('costStats').innerHTML='Total <b>'+ (valid.length?fmt(sum/100):'Pendente')+'</b> &nbsp; · &nbsp; Média mensal <b>'+(valid.length?fmt(sum/100/valid.length):'Pendente')+'</b>';
  const prev=scroll.scrollLeft,key=points.map(d=>d.year+'-'+d.month).join(',');
- const avgCents=valid.length?Math.round(sum/valid.length):null;
+ const installments=name==='IPTU'?valid.filter(v=>v!==0):valid;
+ const avgCents=installments.length?Math.round(sum/installments.length):null;
+ if(name==='IPTU')qs('costStats').innerHTML='Total <b>'+(valid.length?fmt(sum/100):'Pendente')+'</b> &nbsp; · &nbsp; Média por parcela <b>'+(avgCents===null?'—':fmt(avgCents/100))+'</b>';
  bars.innerHTML=points.map((d,i)=>{
    const v=values[i],ok=Number.isFinite(v);
    const cents=Math.round(v*100);
    const deviation=(cents-avgCents)*10,limit=Math.abs(avgCents);
-   const level=!ok?'pending':deviation>limit?'above':deviation< -limit?'below':'equal';
-   const label={above:'Mais de 10% acima da média',below:'Mais de 10% abaixo da média',equal:'Até 10% acima ou abaixo da média',pending:'Pendente'}[level];
+   const level=!ok?'pending':name==='IPTU'&&v===0?'noCharge':deviation>limit?'above':deviation< -limit?'below':'equal';
+   const label={noCharge:'Sem cobrança de IPTU',above:'Mais de 10% acima da média',below:'Mais de 10% abaixo da média',equal:'Até 10% acima ou abaixo da média',pending:'Pendente'}[level];
    return '<div class="'+level+'" title="'+label+'"><span><b>'+(ok?fmt(v):'Pendente')+'</b><i style="height:'+(ok?Math.abs(v)/peak*80:0)+'%"></i></span>'+MONTHS[d.month].slice(0,3)+'/'+d.year+'</div>';
  }).join('');
  const update=()=>{
