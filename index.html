@@ -509,8 +509,8 @@ svg.cost-ring text{color:inherit;fill:currentColor!important}
 .topbar .actions #printBtn{grid-area:1/2!important}
 }
 </style><style>
-#jumpCost:not([hidden]){display:block;margin:0 0 12px;padding:10px 16px;border:none;border-radius:10px;background:var(--blue);color:white;font-weight:750;cursor:pointer}
-@media print{#jumpCost{display:none!important}}
+
+
 #monthlyCost{margin-bottom:18px;break-inside:avoid}
 #monthlyCost .card-head,.mc-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #costChoice,#costArrows button{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;font-family:inherit;cursor:pointer;padding:9px 12px}
@@ -546,7 +546,7 @@ body:not(.waiting) #bootSummary{display:none}
 <div class="topbar"><div id="syncStatus" role="status">Carregando dados do dashboard…</div><div class="brand"><div class="brand-title"><div class="title">Airbnb - Copacabana Rio de Janeiro</div><div class="rating-line"><span class="rating" id="mainRating">★ Pendente</span><span class="rating-reviews" id="ratingReviewCount">Avaliações pendentes</span></div><div class="rating-goals"><span id="ratingGoalNext"></span><span id="ratingGoalFive"></span></div><div class="subtitle"></div></div></div><div class="actions"><button class="action primary" id="editBtn">✎ Editar dados</button><button class="action" id="printBtn">⎙ Imprimir</button><button class="action" id="themeBtn">☾</button></div></div>
 <div id="bootSummary"><p id="bootNote"></p><div class="kpis"></div></div>
 <div class="nav"><button class="tab active" data-tab="overview">Visão geral</button><button class="tab" data-tab="balance">Balanço</button><button class="tab" data-tab="costs">Custos</button><button class="tab" data-tab="finance">Financiamento</button><button class="tab" data-tab="projections">Projeções</button><div class="sheet-actions"><button type="button" class="sheet-link" data-sheet="reservas"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>Reservas</button><button type="button" class="sheet-link" data-sheet="porta"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v4"/></svg>Porta</button></div></div>
-<button id="jumpCost" type="button" hidden aria-controls="monthlyCost">Ver gráfico mensal por categoria ↓</button>
+
 <div class="controls"><div class="ctrl"><label>Ano</label><select id="yearSelect" autocomplete="off"></select></div><div class="ctrl month-filter-ctrl"><label>Mês</label><select id="monthSelect" autocomplete="off"><option value="all">Todos os meses</option></select></div><div class="ctrl"><label>Mês inicial</label><select id="monthStartSelect" autocomplete="off"></select></div><div class="ctrl"><label>Mês final</label><select id="monthEndSelect" autocomplete="off"></select></div><div class="ctrl"><label>Visão</label><select id="viewSelect" autocomplete="off"><option value="annual">Anual</option><option value="monthly">Mensal</option></select></div><div class="compare-row"><button id="compareBtn" class="compare-btn" type="button">⇄ Comparar</button></div></div><div class="period-note">O período selecionado é aplicado às abas financeiras. Na visão <strong>Mensal</strong>, você vê os meses do intervalo; na visão <strong>Anual</strong>, compara os anos usando somente esse mesmo período.</div>
 
 <section id="tab-overview"><div class="kpis" id="kpis"></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title" id="mainTitle">Evolução anual</div><div class="card-sub">Receita, custos e balanço operacional</div></div><span class="badge period-badge" id="coverageBadge">Pendente</span></div><div class="legend" id="mainLegend"></div><div class="chart" id="mainChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Receita por ano</div><div class="card-sub">Histórico disponível na base</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="annualRevenueChart"></div></div></div><div class="grid3"><div class="card"><div class="card-head"><div><div class="card-title">Composição dos custos fixos</div><div class="card-sub">Categorias registradas no período</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="fixedMixChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Manutenção</div><div class="card-sub">Evolução do gasto registrado</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="maintenanceChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Destaques</div><div class="card-sub">Principais movimentos</div></div></div><div class="insights" id="insights"></div></div></div><div class="card"><div class="card-head"><div><div class="card-title">Leitura executiva</div><div class="card-sub" id="executiveText">Pendente</div></div></div></div></section>
@@ -1807,7 +1807,12 @@ function renderInsights(y,start,end){const p=periodBounds(),rows=compareMode?p.p
 function renderExecutive(y,start,end){const p=periodBounds(),label=compareMode?(MONTHS[p.start]+'/'+p.startYear+' × '+MONTHS[p.end]+'/'+p.endYear):MONTHS[start]+(start===end?'':' a '+MONTHS[end]);let t;if(compareMode){const rows=p.points.map(d=>getMonthData(String(d.year),d.month)),rv=rows.reduce((a,b)=>a+(b.r||0),0),bn=rows.filter(b=>b.result!=null).length,bal=rows.reduce((a,b)=>a+(b.result||0),0);t='Comparação: '+label+'. Receita dos 2 meses: '+fmt(rv)+'. Balanço calculável: '+fmt(bal)+' em '+bn+' mês(es).';}else if(String(y)==='2027')t='2027 possui receita registrada em parte da base. No recorte '+label+', meses sem dados permanecem vazios até serem preenchidos.';else if(String(y)==='2026')t='2026 é um período parcial. No recorte '+label+', meses futuros ou incompletos permanecem sem balanço até que os custos fixos sejam preenchidos.';else{const ys=y==='all'?years:[String(y)],st=ys.map(yr=>periodStats(yr,start,end)),rv=st.reduce((a,b)=>a+b.rev,0),bn=st.reduce((a,b)=>a+b.bn,0),bal=st.reduce((a,b)=>a+(b.balance||0),0);t='Período analisado: '+label+'. Receita acumulada: '+fmt(rv)+'. Balanço calculável: '+fmt(bal)+' em '+bn+' mês(es).'}qs('executiveText').textContent=t}
 function monthlyCategory(){
  const select=qs('costChoice'),scroll=qs('costScroll'),bars=qs('costBars'),year=qs('yearSelect').value;
- const points=compareMode?comparisonPoints():periodBounds().rangePoints.filter(d=>year==='all'||String(d.year)===year);
+ const focusYear=year==='all'?new Intl.DateTimeFormat('pt-BR',{year:'numeric',timeZone:'America/Sao_Paulo'}).format(new Date()):year;
+ const period=periodBounds();
+ let points=compareMode?comparisonPoints():period.rangePoints.filter(d=>String(d.year)===focusYear);
+ if(!points.length&&!compareMode){
+   points=Array.from({length:12},(_,month)=>({year:focusYear,month})).filter(d=>qs('monthSelect').value==='all'||d.month===Number(qs('monthSelect').value));
+ }
  const names=[...new Set(['Naturgy','Light','Vivo',...ensureCategoryNames(),'Manutenção','Taxa de limpeza'])];
  const prior=select.value;
  select.replaceChildren(...names.map(n=>new Option(n,n)));
@@ -1817,7 +1822,8 @@ function monthlyCategory(){
  const source={'Manutenção':'maintenance','Taxa de limpeza':'cleaning','Apartamento':'financing'}[name];
  const values=points.map(d=>source?DATA[source]?.[d.year]?.[d.month]??null:categoryValue(d.year,d.month,name));
  const valid=values.filter(Number.isFinite),sum=valid.reduce((a,v)=>a+Math.round(v*100),0),peak=Math.max(1,...valid.map(Math.abs));
- qs('costRange').textContent=periodLabel();
+ const monthLabel=d=>MONTHS[d.month]+'/'+d.year;
+ qs('costRange').textContent=compareMode?periodLabel():points.length?monthLabel(points[0])+(points.length>1?' a '+monthLabel(points[points.length-1]):''):focusYear;
  qs('costStats').innerHTML='Total <b>'+ (valid.length?fmt(sum/100):'Pendente')+'</b> &nbsp; · &nbsp; Média mensal <b>'+(valid.length?fmt(sum/100/valid.length):'Pendente')+'</b>';
  const prev=scroll.scrollLeft,key=points.map(d=>d.year+'-'+d.month).join(',');
  bars.innerHTML=points.map((d,i)=>{
@@ -2609,7 +2615,7 @@ qs('editModalClose').addEventListener('click',()=>qs('editModal').classList.remo
  window.addEventListener('pageshow',event=>{if(event.persisted && document.body.classList.contains('dark'))apply(false)});
  qs('themeBtn').addEventListener('click',()=>apply(!document.body.classList.contains('dark')));
 })();qs('printBtn').addEventListener('click',()=>window.print());
-document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));document.querySelectorAll('section[id^="tab-"]').forEach(s=>s.classList.add('hidden'));btn.classList.add('active');const target=qs('tab-'+btn.dataset.tab);if(btn.dataset.tab==='projections'&&target.classList.contains('hidden')){qs('extra').value='0,00';qs('pj-map').autoMonth=true;qs('pj-multi').setAttribute('aria-pressed','false')}target.classList.remove('hidden');qs('jumpCost').hidden=btn.dataset.tab!=='costs';try{renderAll(true)}catch(e){console.error('Erro ao renderizar o dashboard:',e)}}));
+document.querySelectorAll('.tab').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));document.querySelectorAll('section[id^="tab-"]').forEach(s=>s.classList.add('hidden'));btn.classList.add('active');const target=qs('tab-'+btn.dataset.tab);if(btn.dataset.tab==='projections'&&target.classList.contains('hidden')){qs('extra').value='0,00';qs('pj-map').autoMonth=true;qs('pj-multi').setAttribute('aria-pressed','false')}target.classList.remove('hidden');try{renderAll(true)}catch(e){console.error('Erro ao renderizar o dashboard:',e)}}));
 function applyDashboardOpeningDefaults(){
   const yearSel=qs('yearSelect'),startSel=qs('monthStartSelect'),endSel=qs('monthEndSelect'),viewSel=qs('viewSelect');
   if(!yearSel||!startSel||!endSel||!viewSel)return;
@@ -2649,7 +2655,7 @@ function revealCostChart(){
  if(qs('tab-costs').classList.contains('hidden'))document.querySelector('.tab[data-tab="costs"]').click();
  requestAnimationFrame(()=>qs('monthlyCost').scrollIntoView({block:'center'}));
 }
-qs('jumpCost').onclick=revealCostChart;
+
 let syncingFinance=false, initializedFinance=false, retryTimer, retries=0;
 async function refreshFinance(){
   if(syncingFinance||writing||document.hidden||qs('loginModal').classList.contains('open'))return;
