@@ -4,8 +4,8 @@
       "source": "/",
       "headers": [
         {
-          "key": "Cache-Control",
-          "value": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0"
+          "key": "Link",
+          "value": "</api/airbnb-dashboard?public=1>; rel=preload; as=fetch; crossorigin=anonymous"
         }
       ]
     },
@@ -13,8 +13,8 @@
       "source": "/index.html",
       "headers": [
         {
-          "key": "Cache-Control",
-          "value": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0"
+          "key": "Link",
+          "value": "</api/airbnb-dashboard?public=1>; rel=preload; as=fetch; crossorigin=anonymous"
         }
       ]
     }
