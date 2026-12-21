@@ -508,6 +508,24 @@ svg.cost-ring text{color:inherit;fill:currentColor!important}
 .topbar .actions #editBtn{grid-area:1/1!important}
 .topbar .actions #printBtn{grid-area:1/2!important}
 }
+</style><style>
+#monthlyCost{margin-bottom:18px;break-inside:avoid}
+#monthlyCost .card-head,.mc-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#costChoice,#costArrows button{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;font-family:inherit;cursor:pointer;padding:9px 12px}
+#costChoice{width:195px;max-width:100%;font-size:14px;font-weight:700}
+#costArrows button{font-size:20px;line-height:1;padding:5px 12px;color:var(--blue)}
+#costArrows button:disabled{opacity:.35;cursor:default}
+.mc-summary{margin:10px 0;color:var(--muted);font-size:12px}
+#costStats b{color:var(--ink);font-size:14px}
+#costScroll{overflow-x:auto;scrollbar-color:var(--line) transparent}
+#costBars{display:flex;width:max-content;min-width:100%;background:repeating-linear-gradient(to top,transparent 0 39px,var(--line) 39px 40px) 0 0/100% 160px no-repeat}
+#costBars>div{flex:1;min-width:90px;text-align:center;color:var(--muted);font-size:12px;font-weight:600;padding:0 4px 8px}
+#costBars span{height:160px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border-bottom:1px solid var(--line);margin-bottom:8px}
+#costBars b{color:var(--ink);font-size:12px;white-space:nowrap;margin-bottom:5px}
+#costBars i{width:52%;max-width:56px;background:var(--blue);border-radius:6px 6px 0 0}
+#costBars>div:hover i{background:var(--orange)}
+#costBars .pending b{font-size:11px;color:var(--muted);font-weight:500}
+@media print{#costScroll{overflow:visible}#costBars{width:100%;flex-wrap:wrap;background:none}#costBars>div{min-width:8.33%;padding:0;break-inside:avoid}#costBars span{height:90px}#costBars b{font-size:9px}#costArrows{display:none}}
 </style></head>
 <body>
 <style>.waiting .app>:not(.topbar):not(#bootSummary),.waiting .topbar .actions,.waiting .rating-line,.waiting .rating-goals{display:none!important}
@@ -530,7 +548,13 @@ body:not(.waiting) #bootSummary{display:none}
 
 <section id="tab-overview"><div class="kpis" id="kpis"></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title" id="mainTitle">Evolução anual</div><div class="card-sub">Receita, custos e balanço operacional</div></div><span class="badge period-badge" id="coverageBadge">Pendente</span></div><div class="legend" id="mainLegend"></div><div class="chart" id="mainChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Receita por ano</div><div class="card-sub">Histórico disponível na base</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="annualRevenueChart"></div></div></div><div class="grid3"><div class="card"><div class="card-head"><div><div class="card-title">Composição dos custos fixos</div><div class="card-sub">Categorias registradas no período</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="fixedMixChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Manutenção</div><div class="card-sub">Evolução do gasto registrado</div></div><span class="badge period-badge">Pendente</span></div><div class="chart smallchart" id="maintenanceChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Destaques</div><div class="card-sub">Principais movimentos</div></div></div><div class="insights" id="insights"></div></div></div><div class="card"><div class="card-head"><div><div class="card-title">Leitura executiva</div><div class="card-sub" id="executiveText">Pendente</div></div></div></div></section>
 <section id="tab-balance" class="hidden"><div class="kpis" id="balanceKpis"></div><div class="grid finance-single-chart"><div class="card"><div class="card-head"><div><div class="card-title" id="balanceChartTitle">Balanço</div><div class="card-sub" id="balanceChartSub">Resultado do período selecionado</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="balanceOnlyChart"></div></div></div><div class="card"><div class="card-head"><div><div class="card-title">Tabela do balanço</div><div class="card-sub">Visão consolidada do período selecionado</div></div></div><div class="table-wrap"><table class="data-table"><thead><tr><th>Período</th><th>Receita</th><th>Custos fixos</th><th>Manutenção</th><th>Taxa de limpeza</th><th>Custos totais</th><th>Balanço</th><th>Margem</th></tr></thead><tbody id="balanceBody"></tbody></table></div></div><div class="notice">O balanço é calculado como receita menos custos totais (custos fixos + manutenção + taxa de limpeza), respeitando o período selecionado. O cálculo mensal considera os meses com receita e total de custos registrados.</div></section>
-<section id="tab-costs" class="hidden"><div class="kpis" id="costKpis"></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title">Custos fixos</div><div class="card-sub">Somatório mensal registrado</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="fixedMonthlyChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Categorias de custo</div><div class="card-sub">Peso das categorias disponíveis</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="fixedCategoryChart"></div></div></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title">Taxa de limpeza</div><div class="card-sub">Gráfico respeitando a seleção de mês e ano</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="cleaningChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Custos fixos + Manutenção + Taxa de limpeza</div><div class="card-sub">Comparação mensal ou anual</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="costCompareChart"></div></div></div></section>
+<section id="tab-costs" class="hidden"><div class="kpis" id="costKpis"></div>
+<div class="card" id="monthlyCost">
+ <div class="card-head"><div><div class="card-title">Custo mensal por categoria</div><div class="card-sub" id="costRange"></div></div>
+ <select id="costChoice" aria-label="Categoria de custo"></select></div>
+ <div class="mc-summary"><div id="costStats" aria-live="polite"></div><div id="costArrows"><button aria-label="Meses anteriores" id="costBack">‹</button> <button aria-label="Próximos meses" id="costNext">›</button></div></div>
+ <div id="costScroll" tabindex="0" role="region" aria-label="Custos por mês"><div id="costBars"></div></div>
+</div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title">Custos fixos</div><div class="card-sub">Somatório mensal registrado</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="fixedMonthlyChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Categorias de custo</div><div class="card-sub">Peso das categorias disponíveis</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="fixedCategoryChart"></div></div></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title">Taxa de limpeza</div><div class="card-sub">Gráfico respeitando a seleção de mês e ano</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="cleaningChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Custos fixos + Manutenção + Taxa de limpeza</div><div class="card-sub">Comparação mensal ou anual</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="costCompareChart"></div></div></div></section>
 <section id="tab-finance" class="hidden"><div class="kpis" id="financeKpis"></div><div class="grid finance-single-chart"><div class="card"><div class="card-head"><div><div class="card-title" id="finChartTitle">Financiamento</div><div class="card-sub" id="finChartSub">Parcelas registradas</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="finMonthlyChart"></div></div></div><div class="notice">A parcela do financiamento entra uma única vez nos custos fixos. A aba Financiamento mostra o detalhamento da mesma parcela, sem duplicar o item “Apartamento”.</div></section>
 <section id="tab-projections" class="hidden">
 <style>
@@ -1778,7 +1802,39 @@ function renderOverview(){
 }
 function renderInsights(y,start,end){const p=periodBounds(),rows=compareMode?p.points.map(d=>({year:String(d.year),month:d.month,...getMonthData(String(d.year),d.month)})):[],ys=y==='all'?years:[String(y)];if(!compareMode)ys.forEach(yr=>{for(let i=start;i<=end;i++)rows.push({year:yr,month:i,...getMonthData(yr,i)})});const br=rows.reduce((a,r)=>r.r!=null&&(!a||r.r>a.r)?r:a,null),bm=rows.reduce((a,r)=>r.m!=null&&(!a||r.m>a.m)?r:a,null),bb=rows.reduce((a,r)=>r.result!=null&&(!a||r.result>a.result)?r:a,null),bf=rows.reduce((a,r)=>r.f!=null&&(!a||r.f>a.f)?r:a,null);qs('insights').innerHTML=[['Maior receita',br?MONTHS[br.month]+'/'+br.year+' · '+fmt(br.r):'Pendente'],['Maior manutenção',bm?MONTHS[bm.month]+'/'+bm.year+' · '+fmt(bm.m):'Pendente'],['Maior balanço',bb?MONTHS[bb.month]+'/'+bb.year+' · '+fmt(bb.result):'Pendente'],['Maior custo fixo',bf?MONTHS[bf.month]+'/'+bf.year+' · '+fmt(bf.f):'Pendente']].map(a=>'<div class="ins"><strong>'+a[0]+'</strong><span>'+a[1]+'</span></div>').join('')}
 function renderExecutive(y,start,end){const p=periodBounds(),label=compareMode?(MONTHS[p.start]+'/'+p.startYear+' × '+MONTHS[p.end]+'/'+p.endYear):MONTHS[start]+(start===end?'':' a '+MONTHS[end]);let t;if(compareMode){const rows=p.points.map(d=>getMonthData(String(d.year),d.month)),rv=rows.reduce((a,b)=>a+(b.r||0),0),bn=rows.filter(b=>b.result!=null).length,bal=rows.reduce((a,b)=>a+(b.result||0),0);t='Comparação: '+label+'. Receita dos 2 meses: '+fmt(rv)+'. Balanço calculável: '+fmt(bal)+' em '+bn+' mês(es).';}else if(String(y)==='2027')t='2027 possui receita registrada em parte da base. No recorte '+label+', meses sem dados permanecem vazios até serem preenchidos.';else if(String(y)==='2026')t='2026 é um período parcial. No recorte '+label+', meses futuros ou incompletos permanecem sem balanço até que os custos fixos sejam preenchidos.';else{const ys=y==='all'?years:[String(y)],st=ys.map(yr=>periodStats(yr,start,end)),rv=st.reduce((a,b)=>a+b.rev,0),bn=st.reduce((a,b)=>a+b.bn,0),bal=st.reduce((a,b)=>a+(b.balance||0),0);t='Período analisado: '+label+'. Receita acumulada: '+fmt(rv)+'. Balanço calculável: '+fmt(bal)+' em '+bn+' mês(es).'}qs('executiveText').textContent=t}
-function renderCosts(){const y=qs('yearSelect').value,p=periodBounds(),view=qs('viewSelect').value,ys=y==='all'?years:[String(y)];
+function monthlyCategory(){
+ const select=qs('costChoice'),scroll=qs('costScroll'),bars=qs('costBars'),year=qs('yearSelect').value;
+ const points=compareMode?comparisonPoints():periodBounds().rangePoints.filter(d=>year==='all'||String(d.year)===year);
+ const names=[...new Set(['Naturgy','Light','Vivo',...ensureCategoryNames(),'Manutenção','Taxa de limpeza'])];
+ const prior=select.value;
+ select.replaceChildren(...names.map(n=>new Option(n,n)));
+ if(names.includes(prior))select.value=prior;
+ select.onchange=monthlyCategory;
+ const name=select.value;
+ const source={'Manutenção':'maintenance','Taxa de limpeza':'cleaning','Apartamento':'financing'}[name];
+ const values=points.map(d=>source?DATA[source]?.[d.year]?.[d.month]??null:categoryValue(d.year,d.month,name));
+ const valid=values.filter(Number.isFinite),sum=valid.reduce((a,v)=>a+Math.round(v*100),0),peak=Math.max(1,...valid.map(Math.abs));
+ qs('costRange').textContent=periodLabel();
+ qs('costStats').innerHTML='Total <b>'+ (valid.length?fmt(sum/100):'Pendente')+'</b> &nbsp; · &nbsp; Média mensal <b>'+(valid.length?fmt(sum/100/valid.length):'Pendente')+'</b>';
+ const prev=scroll.scrollLeft,key=points.map(d=>d.year+'-'+d.month).join(',');
+ bars.innerHTML=points.map((d,i)=>{
+   const v=values[i],ok=Number.isFinite(v);
+   return '<div class="'+(ok?'':'pending')+'"><span><b>'+(ok?fmt(v):'Pendente')+'</b><i style="height:'+(ok?Math.abs(v)/peak*80:0)+'%"></i></span>'+MONTHS[d.month].slice(0,3)+'/'+d.year+'</div>';
+ }).join('');
+ const update=()=>{
+  qs('costArrows').hidden=scroll.scrollWidth<=scroll.clientWidth+1;
+  qs('costBack').disabled=scroll.scrollLeft<1;
+  qs('costNext').disabled=scroll.scrollLeft+scroll.clientWidth>=scroll.scrollWidth-1;
+ };
+ scroll.onscroll=update;
+ if(!scroll.observer&&window.ResizeObserver){scroll.observer=new ResizeObserver(update);scroll.observer.observe(scroll)}
+ const step=bars.children[0]?.getBoundingClientRect().width||90;
+ const page=Math.max(1,Math.floor(scroll.clientWidth/step));
+ for(const [id,sign] of [['costBack',-1],['costNext',1]])qs(id).onclick=()=>scroll.scrollTo({left:step*(Math.round(scroll.scrollLeft/step)+sign*page),behavior:'smooth'});
+ scroll.scrollLeft=scroll.period===key?prev:0;
+ scroll.period=key;update();
+}
+function renderCosts(){monthlyCategory();const y=qs('yearSelect').value,p=periodBounds(),view=qs('viewSelect').value,ys=y==='all'?years:[String(y)];
   if(view==='monthly'){
     const activePoints=compareMode?comparisonPoints():(y==='all'?p.points:p.points.filter(d=>d.year===String(y)));
     const labels=activePoints.map(d=>MONTHS[d.month]);
