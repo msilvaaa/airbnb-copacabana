@@ -874,7 +874,7 @@ async function liveRatingRequest(method='GET',ratingCounts){
   return payload;
 }
 let financeRevision=0, versions=new Map(), writing=false, editorDirty=false, editBase='', activeGraph=null;
-function versionKey(t,y,m,c=''){return JSON.stringify([t,+y,+m,c])}
+function versionKey(t,y,m,c=''){return JSON.stringify([t,+y,+m,t==='fixedCategory'&&c==='Vivo'?'Internet':c])}
 function fieldVersion(){
  const t=qs('editType').value,y=qs('editYear').value,m=qs('editMonth').value,c=t==='fixedCategory'?qs('editCategory').value:'';
  if(t==='rating')return JSON.stringify(getRatingCounts());
@@ -959,6 +959,7 @@ async function loadCloudOverrides(allowPublic=false){
 function legacyOverrides(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}')}catch(e){return {}}}
 async function writeCloudRow(user,ano,mes,tipo,categoria,valor){
   try{sessionStorage.removeItem(previewKey)}catch{}
+  if(tipo==='fixedCategory'&&categoria==='Vivo')categoria='Internet';
   financeRevision++;
   if(!cloudUser) throw new Error('not_authenticated');
   const payload=await apiRequest('POST',{ano,mes,valor,tipo,categoria:categoria||'',expectedId:versions.get(versionKey(tipo,ano,mes,categoria||''))||'0'});
@@ -1039,7 +1040,7 @@ function loadCloudSnapshot(){try{return JSON.parse(localStorage.getItem(CLOUD_SN
 function saveCloudSnapshot(){try{localStorage.setItem(CLOUD_SNAPSHOT_KEY,JSON.stringify({overrides:cloudOverrides,version:1}))}catch(e){}}
 const STORAGE_KEY='dashboard_financeiro_overrides_v4';
 const MONTHS=BASE_DATA.months;
-const FIXED_COMPOSITION_NAMES=['IPTU','Condomínio','Internet','Light','Naturgy'];
+const FIXED_COMPOSITION_NAMES=['IPTU','Condomínio','Vivo','Light','Naturgy'];
 let currentRating=null;
 let DATA=loadMergedData(); let years=getYears();
 const COLORS={blue:'#2563eb',green:'#059669',orange:'#d97706',red:'#dc2626',lightRed:'#f87171',wine:'#7f1d1d',pink:'#ec4899',purple:'#7c3aed',sky:'#0ea5e9',violet:'#8b5cf6'};
@@ -1057,9 +1058,9 @@ function loadOverrides(){return cloudReady?cloudOverrides:{}}function saveOverri
   return true;
 }
 function yearsFrom(d){return [...new Set([...(d.years||[]).map(String),...Object.keys(d.revenue||{}),...Object.keys(d.fixed||{}),...Object.keys(d.maintenance||{}),...Object.keys(d.cleaning||{}),...Object.keys(d.financing||{})])].filter(y=>y!=='2020').sort((a,b)=>Number(a)-Number(b))}
-function canonicalCategoryName(name){const n=String(name||'').trim().replace(/\s+/g,' ').toLowerCase();if(['claro','claro / net','claro/net','claronet','net','vivo','vivo / claro','vivo/claro','claro / vivo','claro/vivo','internet'].includes(n))return 'Internet';return String(name||'').trim()}
+function canonicalCategoryName(name){const n=String(name||'').trim().replace(/\s+/g,' ').toLowerCase();if(['claro','claro / net','claro/net','claronet','net','vivo','vivo / claro','vivo/claro','claro / vivo','claro/vivo','internet'].includes(n))return 'Vivo';return String(name||'').trim()}
 function normalizeFixedCategories(d){const out={};Object.entries(d.fixedCategories||{}).forEach(([y,arr])=>{const merged=[];(arr||[]).forEach(c=>{const name=canonicalCategoryName(c.name);let target=merged.find(x=>x.name===name);if(!target){target={name,values:Array(12).fill(null)};merged.push(target)};(c.values||[]).forEach((v,i)=>{if(v!=null){target.values[i]=(target.values[i]==null?0:target.values[i])+v}})});out[y]=merged});d.fixedCategories=out;return d}
-const normalizeCategoryName=n=>{const x=String(n||'').trim().toLowerCase().replace(/\s+/g,'');if(['claro','claro/net','claronet','net','vivo','vivo/claro','claro/vivo','internet'].includes(x))return 'Internet';if(['limpeza','taxadelimpeza'].includes(x))return 'Taxa de limpeza';return String(n||'').trim()};
+const normalizeCategoryName=n=>{const x=String(n||'').trim().toLowerCase().replace(/\s+/g,'');if(['claro','claro/net','claronet','net','vivo','vivo/claro','claro/vivo','internet'].includes(x))return 'Vivo';if(['limpeza','taxadelimpeza'].includes(x))return 'Taxa de limpeza';return String(n||'').trim()};
 function loadMergedData(){const d=clone(BASE_DATA),o=loadOverrides();['revenue','fixed','maintenance','cleaning','financing'].forEach(t=>{d[t]=d[t]||{};Object.entries(o[t]||{}).filter(([y])=>y!=='2020').forEach(([y,vals])=>{if(!d[t][y])d[t][y]=Array(12).fill(null);Object.entries(vals||{}).forEach(([m,v])=>d[t][y][Number(m)]=v)})});d.fixedCategories=d.fixedCategories||{};Object.entries(d.cleaning||{}).forEach(([y,vals])=>{d.fixed[y]=d.fixed[y]||Array(12).fill(null);d.fixedCategories[y]=d.fixedCategories[y]||[];let cat=d.fixedCategories[y].find(x=>canonicalCategoryName(x.name)==='Taxa de limpeza');if(!cat){cat={name:'Taxa de limpeza',values:Array(12).fill(null)};d.fixedCategories[y].push(cat)};(vals||[]).forEach((v,i)=>{if(v!=null){cat.values[i]=v}})});Object.entries(o.fixedCategory||{}).forEach(([y,cats])=>{d.fixedCategories[y]=d.fixedCategories[y]||[];Object.entries(cats||{}).forEach(([rawName,vals])=>{const name=normalizeCategoryName(rawName);let c=d.fixedCategories[y].find(x=>normalizeCategoryName(x.name)===name);if(!c){c={name,values:Array(12).fill(null)};d.fixedCategories[y].push(c)};Object.entries(vals||{}).forEach(([m,v])=>{c.values[Number(m)]=Number(v)})})});normalizeFixedCategories(d);
 
 // REGRA ÚNICA: Custos fixos = composição fixa + financiamento.
@@ -1277,7 +1278,7 @@ async function resetOverrides(){
     DATA=loadMergedData();years=getYears();return true;
   }catch(error){console.error(error);return false}
 }
-function hasCompleteFixedComponents(y,i){y=String(y);const cats=DATA.fixedCategories?.[y]||[],value=name=>cats.find(c=>canonicalCategoryName(c.name)===name)?.values?.[i],valid=v=>v!=null&&Number.isFinite(Number(v));const core=['IPTU','Condomínio','Internet','Light'].every(name=>valid(value(name)));const installment=DATA.financing?.[y]?.[i],apartment=value('Apartamento');return core&&(valid(installment)||valid(apartment))}
+function hasCompleteFixedComponents(y,i){y=String(y);const cats=DATA.fixedCategories?.[y]||[],value=name=>cats.find(c=>canonicalCategoryName(c.name)===name)?.values?.[i],valid=v=>v!=null&&Number.isFinite(Number(v));const core=['IPTU','Condomínio','Vivo','Light'].every(name=>valid(value(name)));const installment=DATA.financing?.[y]?.[i],apartment=value('Apartamento');return core&&(valid(installment)||valid(apartment))}
 function getMonthData(y,i){y=String(y);const r=DATA.revenue[y]?.[i]??null,f=DATA.fixed[y]?.[i]??null,m=DATA.maintenance[y]?.[i]??null,cl=DATA.cleaning?.[y]?.[i]??null,fixedSemLimpeza=f,total=f==null?null:f+(m??0)+(cl??0),complete=r!=null&&total!=null,result=complete?r-total:null;return {r,f,m,cl,fixedSemLimpeza,total,result,complete,margin:r!=null&&result!=null&&r!==0?result/r:null}}
 function annualStats(y){const ys=y==='all'?years:[String(y)];let rev=0,fix=0,maint=0,balance=0,bn=0;ys.forEach(yr=>{for(let i=0;i<12;i++){const d=getMonthData(yr,i);if(d.r!=null)rev+=d.r;if(d.f!=null)fix+=d.f;if(d.m!=null)maint+=d.m;if(d.result!=null){balance+=d.result;bn++}}});return {rev,fix,maint,balance,margin:rev?balance/rev:null,bn}}
 function financingTotal(y){const ys=y==='all'?Object.keys(DATA.financing):[String(y)];return ys.reduce((s,yr)=>s+(DATA.financing[yr]||[]).filter(v=>v!=null).reduce((a,b)=>a+b,0),0)}function financingAvg(y){const ys=y==='all'?Object.keys(DATA.financing):[String(y)];const a=ys.flatMap(yr=>(DATA.financing[yr]||[]).filter(v=>v!=null));return a.length?a.reduce((x,z)=>x+z,0)/a.length:null}function financingMonths(y){const ys=y==='all'?Object.keys(DATA.financing):[String(y)];return ys.reduce((n,yr)=>n+(DATA.financing[yr]||[]).filter(v=>v!=null&&v>0).length,0)}
@@ -2287,7 +2288,7 @@ async function saveCategoryOverride(y,m,name,v){
   }
 }
 async function clearCategoryOverride(y,m,name){
-  const isInternet=canonicalCategoryName(name)==='Internet';
+  const isInternet=canonicalCategoryName(name)==='Vivo';
   const aliases=isInternet?[name,'Internet','Claro','Claro / NET','Claro/NET','ClaroNet','NET','Vivo / Claro','Vivo/Claro','Claro / Vivo','Claro/Vivo']:[name];
   if(!(await ensureEditorCloudSession())){console.error('Category clear blocked: editor is not authenticated in Neon.');return false;}
   try{
@@ -2304,7 +2305,7 @@ async function updateEditorMode(){const t=qs('editType').value,isCat=t==='fixedC
 function syncFixedTotalPreview(){const y=String(qs('editYear').value),m=Number(qs('editMonth').value);let total=0,has=false;FIXED_COMPOSITION_NAMES.forEach(name=>{const v=categoryValue(y,m,name);if(v!=null&&Number.isFinite(Number(v))){total+=Number(v);has=true}});const financing=DATA.financing?.[y]?.[m];if(financing!=null&&Number.isFinite(Number(financing))){total+=Number(financing);has=true}qs('editFixedTotalPreview').value=fmt(DATA.fixed?.[y]?.[m]??null);}
 function syncEditValue(){const y=String(qs('editYear').value||''),m=Number(qs('editMonth').value),t=qs('editType').value,o=loadOverrides();
   editorDirty=false;editBase=fieldVersion();qs('editAddValue').value='';
-  if(t==='fixedCategory'){refreshCategorySelector();const name=qs('editCategory').value,saved=o.fixedCategory?.[y]?.[name]?.[String(m)],current=categoryValue(y,m,name);qs('editValue').value=displayEditAmount(saved??current);qs('saveState').textContent='';return}
+  if(t==='fixedCategory'){refreshCategorySelector();const name=qs('editCategory').value,saved=o.fixedCategory?.[y]?.[name==='Vivo'?'Internet':name]?.[String(m)],current=categoryValue(y,m,name);qs('editValue').value=displayEditAmount(saved??current);qs('saveState').textContent='';return}
   const saved=o[t]?.[y]?.[String(m)],current=DATA[t]?.[y]?.[m];qs('editValue').value=displayEditAmount(current);qs('saveState').textContent=''
 }
 function parseEditAmount(raw,empty=NaN){
@@ -2413,7 +2414,7 @@ async function commitField(remove){
     try{result=await readAndRender();break}
     catch(err){if(attempt)throw err;await new Promise(done=>setTimeout(done,350))}
   }
-  const value=name?result.fixedCategory?.[y]?.[name]?.[m]:result[t]?.[y]?.[m];
+  const value=name?result.fixedCategory?.[y]?.[name==='Vivo'?'Internet':name]?.[m]:result[t]?.[y]?.[m];
   const shown=name?categoryValue(y,m,name):DATA[t]?.[y]?.[m];
   const current=versions.get(key)||'0';
   if(receipt?.row?.id!=null&&String(receipt.row.id)!==current)throw Object.assign(Error('conflict'),{status:409});
