@@ -1823,7 +1823,7 @@ function monthlyCategory(){
    points=Array.from({length:12},(_,month)=>({year:focusYear,month})).filter(d=>qs('monthSelect').value==='all'||d.month===Number(qs('monthSelect').value));
  }
  const names=[...new Set(['Naturgy','Light','Vivo',...ensureCategoryNames(),'Manutenção','Taxa de limpeza'])];
- const prior=select.value;
+ const prior=select.value||'Light';
  select.replaceChildren(...names.map(n=>new Option(n,n)));
  if(names.includes(prior))select.value=prior;
  select.onchange=monthlyCategory;
