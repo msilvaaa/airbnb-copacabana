@@ -1823,7 +1823,7 @@ function monthlyCategory(){
    points=Array.from({length:12},(_,month)=>({year:focusYear,month})).filter(d=>qs('monthSelect').value==='all'||d.month===Number(qs('monthSelect').value));
  }
  const names=[...new Set(['Naturgy','Light','Vivo',...ensureCategoryNames(),'Manutenção','Taxa de limpeza'])];
- const prior=select.value||'Light';
+ const prior=select.value||(new URLSearchParams(location.search).get('categoria')==='IPTU'?'IPTU':'Light');
  select.replaceChildren(...names.map(n=>new Option(n,n)));
  if(names.includes(prior))select.value=prior;
  select.onchange=monthlyCategory;
@@ -1838,10 +1838,19 @@ function monthlyCategory(){
  const installments=name==='IPTU'?valid.filter(v=>v!==0):valid;
  const avgCents=installments.length?Math.round(sum/installments.length):null;
  if(name==='IPTU')qs('costStats').innerHTML='Total <b>'+(valid.length?fmt(sum/100):'Pendente')+'</b> &nbsp; · &nbsp; Média por parcela <b>'+(avgCents===null?'—':fmt(avgCents/100))+'</b>';
+ const annualMeans=new Map();
+ if(name==='IPTU'&&new Set(points.map(d=>d.year)).size>1){
+   for(const year of new Set(points.map(d=>d.year))){
+     const paid=Array.from({length:12},(_,m)=>categoryValue(year,m,name)).filter(v=>Number.isFinite(v)&&v!==0);
+     if(paid.length)annualMeans.set(year,Math.round(paid.reduce((n,v)=>n+Math.round(v*100),0)/paid.length));
+   }
+   qs('costStats').append(' · Cores pela média das parcelas de cada ano');
+ }
  bars.innerHTML=points.map((d,i)=>{
    const v=values[i],ok=Number.isFinite(v);
    const cents=Math.round(v*100);
-   const deviation=(cents-avgCents)*10,limit=Math.abs(avgCents);
+   const reference=annualMeans.get(d.year)??avgCents;
+   const deviation=(cents-reference)*10,limit=Math.abs(reference);
    const level=!ok?'pending':name==='IPTU'&&v===0?'noCharge':deviation>limit?'above':deviation< -limit?'below':'equal';
    const label={noCharge:'Sem cobrança de IPTU',above:'Mais de 10% acima da média',below:'Mais de 10% abaixo da média',equal:'Até 10% acima ou abaixo da média',pending:'Pendente'}[level];
    return '<div class="'+level+'" title="'+label+'"><span><b>'+(ok?fmt(v):'Pendente')+'</b><i style="height:'+(ok?Math.abs(v)/peak*80:0)+'%"></i></span>'+MONTHS[d.month].slice(0,3)+'/'+d.year+'</div>';
