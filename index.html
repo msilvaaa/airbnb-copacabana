@@ -562,7 +562,7 @@ body:not(.waiting) #bootSummary{display:none}
  <div class="card-head"><div><div class="card-title">Custo mensal por categoria</div><div class="card-sub" id="costRange"></div></div>
  <select id="costChoice" aria-label="Categoria de custo"></select></div>
  <div class="mc-summary"><div id="costStats" aria-live="polite"></div><div id="costArrows"><button aria-label="Meses anteriores" id="costBack">‹</button> <button aria-label="Próximos meses" id="costNext">›</button></div></div>
- <div id="costScroll" tabindex="0" role="region" aria-label="Custos por mês"><div id="costBars"></div></div><div class="mc-key"><span class="above">Acima da média</span><span class="equal">Na média</span><span class="below">Abaixo da média</span></div>
+ <div id="costScroll" tabindex="0" role="region" aria-label="Custos por mês"><div id="costBars"></div></div><div class="mc-key"><span class="above">Mais de 10% acima da média</span><span class="equal">Até 10% acima ou abaixo da média</span><span class="below">Mais de 10% abaixo da média</span></div>
 </div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title">Custos fixos</div><div class="card-sub">Somatório mensal registrado</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="fixedMonthlyChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Categorias de custo</div><div class="card-sub">Peso das categorias disponíveis</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="fixedCategoryChart"></div></div></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title">Taxa de limpeza</div><div class="card-sub">Gráfico respeitando a seleção de mês e ano</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="cleaningChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Custos fixos + Manutenção + Taxa de limpeza</div><div class="card-sub">Comparação mensal ou anual</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="costCompareChart"></div></div></div></section>
 <section id="tab-finance" class="hidden"><div class="kpis" id="financeKpis"></div><div class="grid finance-single-chart"><div class="card"><div class="card-head"><div><div class="card-title" id="finChartTitle">Financiamento</div><div class="card-sub" id="finChartSub">Parcelas registradas</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="finMonthlyChart"></div></div></div><div class="notice">A parcela do financiamento entra uma única vez nos custos fixos. A aba Financiamento mostra o detalhamento da mesma parcela, sem duplicar o item “Apartamento”.</div></section>
 <section id="tab-projections" class="hidden">
@@ -1836,8 +1836,9 @@ function monthlyCategory(){
  bars.innerHTML=points.map((d,i)=>{
    const v=values[i],ok=Number.isFinite(v);
    const cents=Math.round(v*100);
-   const level=!ok?'pending':cents>avgCents?'above':cents<avgCents?'below':'equal';
-   const label={above:'Acima da média',below:'Abaixo da média',equal:'Na média',pending:'Pendente'}[level];
+   const deviation=(cents-avgCents)*10,limit=Math.abs(avgCents);
+   const level=!ok?'pending':deviation>limit?'above':deviation< -limit?'below':'equal';
+   const label={above:'Mais de 10% acima da média',below:'Mais de 10% abaixo da média',equal:'Até 10% acima ou abaixo da média',pending:'Pendente'}[level];
    return '<div class="'+level+'" title="'+label+'"><span><b>'+(ok?fmt(v):'Pendente')+'</b><i style="height:'+(ok?Math.abs(v)/peak*80:0)+'%"></i></span>'+MONTHS[d.month].slice(0,3)+'/'+d.year+'</div>';
  }).join('');
  const update=()=>{
