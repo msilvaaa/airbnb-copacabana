@@ -1811,12 +1811,15 @@ function renderOverview(){
 }
 function renderInsights(y,start,end){const p=periodBounds(),rows=compareMode?p.points.map(d=>({year:String(d.year),month:d.month,...getMonthData(String(d.year),d.month)})):[],ys=y==='all'?years:[String(y)];if(!compareMode)ys.forEach(yr=>{for(let i=start;i<=end;i++)rows.push({year:yr,month:i,...getMonthData(yr,i)})});const br=rows.reduce((a,r)=>r.r!=null&&(!a||r.r>a.r)?r:a,null),bm=rows.reduce((a,r)=>r.m!=null&&(!a||r.m>a.m)?r:a,null),bb=rows.reduce((a,r)=>r.result!=null&&(!a||r.result>a.result)?r:a,null),bf=rows.reduce((a,r)=>r.f!=null&&(!a||r.f>a.f)?r:a,null);qs('insights').innerHTML=[['Maior receita',br?MONTHS[br.month]+'/'+br.year+' · '+fmt(br.r):'Pendente'],['Maior manutenção',bm?MONTHS[bm.month]+'/'+bm.year+' · '+fmt(bm.m):'Pendente'],['Maior balanço',bb?MONTHS[bb.month]+'/'+bb.year+' · '+fmt(bb.result):'Pendente'],['Maior custo fixo',bf?MONTHS[bf.month]+'/'+bf.year+' · '+fmt(bf.f):'Pendente']].map(a=>'<div class="ins"><strong>'+a[0]+'</strong><span>'+a[1]+'</span></div>').join('')}
 function renderExecutive(y,start,end){const p=periodBounds(),label=compareMode?(MONTHS[p.start]+'/'+p.startYear+' × '+MONTHS[p.end]+'/'+p.endYear):MONTHS[start]+(start===end?'':' a '+MONTHS[end]);let t;if(compareMode){const rows=p.points.map(d=>getMonthData(String(d.year),d.month)),rv=rows.reduce((a,b)=>a+(b.r||0),0),bn=rows.filter(b=>b.result!=null).length,bal=rows.reduce((a,b)=>a+(b.result||0),0);t='Comparação: '+label+'. Receita dos 2 meses: '+fmt(rv)+'. Balanço calculável: '+fmt(bal)+' em '+bn+' mês(es).';}else if(String(y)==='2027')t='2027 possui receita registrada em parte da base. No recorte '+label+', meses sem dados permanecem vazios até serem preenchidos.';else if(String(y)==='2026')t='2026 é um período parcial. No recorte '+label+', meses futuros ou incompletos permanecem sem balanço até que os custos fixos sejam preenchidos.';else{const ys=y==='all'?years:[String(y)],st=ys.map(yr=>periodStats(yr,start,end)),rv=st.reduce((a,b)=>a+b.rev,0),bn=st.reduce((a,b)=>a+b.bn,0),bal=st.reduce((a,b)=>a+(b.balance||0),0);t='Período analisado: '+label+'. Receita acumulada: '+fmt(rv)+'. Balanço calculável: '+fmt(bal)+' em '+bn+' mês(es).'}qs('executiveText').textContent=t}
+let costFiltersChanged=false;
 function monthlyCategory(){
  const select=qs('costChoice'),scroll=qs('costScroll'),bars=qs('costBars'),year=qs('yearSelect').value;
  const focusYear=year==='all'?new Intl.DateTimeFormat('pt-BR',{year:'numeric',timeZone:'America/Sao_Paulo'}).format(new Date()):year;
  const period=periodBounds();
- let points=compareMode?comparisonPoints():period.rangePoints.filter(d=>String(d.year)===focusYear);
- if(!points.length&&!compareMode){
+ const initialYear=!costFiltersChanged&&year==='all'&&!compareMode&&qs('monthSelect').value==='all';
+ let points=compareMode?comparisonPoints():period.rangePoints.filter(d=>
+   initialYear?String(d.year)===focusYear:year==='all'||String(d.year)===year);
+ if(!points.length&&initialYear){
    points=Array.from({length:12},(_,month)=>({year:focusYear,month})).filter(d=>qs('monthSelect').value==='all'||d.month===Number(qs('monthSelect').value));
  }
  const names=[...new Set(['Naturgy','Light','Vivo',...ensureCategoryNames(),'Manutenção','Taxa de limpeza'])];
@@ -1829,7 +1832,7 @@ function monthlyCategory(){
  const values=points.map(d=>source?DATA[source]?.[d.year]?.[d.month]??null:categoryValue(d.year,d.month,name));
  const valid=values.filter(Number.isFinite),sum=valid.reduce((a,v)=>a+Math.round(v*100),0),peak=Math.max(1,...valid.map(Math.abs));
  const monthLabel=d=>MONTHS[d.month]+'/'+d.year;
- qs('costRange').textContent=compareMode?periodLabel():points.length?monthLabel(points[0])+(points.length>1?' a '+monthLabel(points[points.length-1]):''):focusYear;
+ qs('costRange').textContent=compareMode||period.monthOnlyAcrossYears?periodLabel():points.length?monthLabel(points[0])+(points.length>1?' a '+monthLabel(points[points.length-1]):''):focusYear;
  qs('costStats').innerHTML='Total <b>'+ (valid.length?fmt(sum/100):'Pendente')+'</b> &nbsp; · &nbsp; Média mensal <b>'+(valid.length?fmt(sum/100/valid.length):'Pendente')+'</b>';
  const prev=scroll.scrollLeft,key=points.map(d=>d.year+'-'+d.month).join(',');
  const avgCents=valid.length?Math.round(sum/valid.length):null;
@@ -2556,6 +2559,7 @@ qs('editModalClose').addEventListener('click',()=>qs('editModal').classList.remo
 // O editor permanece aberto até o usuário fechá-lo explicitamente pelo botão Fechar, Cancelar ou Sair. Cliques fora da janela não a fecham.
 ['editYear','editMonth','editType','editCategory'].forEach(id=>{const el=qs(id);if(el)el.addEventListener('change',id==='editType'?updateEditorMode:(e)=>{syncEditValue();syncFixedTotalPreview()})});
 ['yearSelect','monthSelect','monthStartSelect','monthEndSelect','viewSelect'].forEach(id=>qs(id).addEventListener('change',()=>{
+  costFiltersChanged=true;
   const yearSel=qs('yearSelect'),startSel=qs('monthStartSelect'),endSel=qs('monthEndSelect'),viewSel=qs('viewSelect');
   if(id==='yearSelect'){
     qs('monthSelect').disabled=false;
@@ -2644,6 +2648,7 @@ function applyDashboardOpeningDefaults(){
 }
 
 function resetFiltersToDefault(){
+  costFiltersChanged=false;
   // Estado inicial FIXO solicitado para a tela principal.
   // Não alterar estes valores ao abrir/recarregar o dashboard.
   setSelects();
