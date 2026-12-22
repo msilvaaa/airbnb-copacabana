@@ -1329,20 +1329,24 @@ function tip(e,html){
 function hideTip(){if(!pinnedTip)qs('tooltip').style.opacity=0}
 function releaseTip(){pinnedTip=false;hideTip()}
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){releaseTip();return}
+ if(e.key==='Escape'&&pinnedTip){releaseTip();e.stopImmediatePropagation();return}
+ if(qs('tooltip').style.opacity==='1'&&(e.key==='PrintScreen'||(e.metaKey&&e.shiftKey&&['Digit3','Digit4','Digit5','KeyS'].includes(e.code)))){pinnedTip=true;return}
  if(e.repeat||e.code!=='Space'||e.ctrlKey||e.metaKey||e.altKey||e.target.closest('input,select,textarea,[contenteditable]'))return;
  if(qs('tooltip').style.opacity!=='1')return;
  e.preventDefault();
  if(pinnedTip)releaseTip();else pinnedTip=true;
 });
-document.addEventListener('click',e=>{if(!e.target.closest('#printBtn,#chartModalPrint'))releaseTip()},true);
+document.addEventListener('click',e=>{if(e.shiftKey&&e.target.closest('[data-chart-ready],#chartModalVisual,#costBars')&&qs('tooltip').style.opacity==='1'){
+ e.preventDefault();e.stopImmediatePropagation();pinnedTip=true;return;
+ }
+ if(!e.target.closest('#printBtn,#chartModalPrint'))releaseTip()},true);
 document.addEventListener('change',releaseTip,true);
 window.addEventListener('beforeprint',()=>{
  const t=qs('tooltip');
  if(t.style.opacity!=='1'||qs('printedDetails'))return;
  const copy=document.createElement('div');
  copy.id='printedDetails';copy.innerHTML=t.innerHTML;
- const target=document.body.classList.contains('chart-modal-printing')?qs('chartModal').querySelector('.modal'):document.querySelector('.app section:not(.hidden)');
+ const target=document.body.classList.contains('chart-modal-printing')?qs('chartModal').querySelector('.chart-modal-box'):document.querySelector('.app section:not(.hidden)');
  if(target)target.prepend(copy);
 });
 window.addEventListener('afterprint',()=>qs('printedDetails')?.remove());
@@ -1488,7 +1492,7 @@ function openChartModal(el){
   document.body.style.overflow='hidden';
 }
 
-function closeChartModal(){activeGraph=null;
+function closeChartModal(){activeGraph=null;releaseTip();
   document.body.classList.remove('chart-modal-tooltip');
   hideTip();
   qs('chartModal').classList.remove('open');
@@ -1930,6 +1934,12 @@ function monthlyCategory(){
    const label={noCharge:'Sem cobrança de IPTU',above:'Mais de 10% acima da média',below:'Mais de 10% abaixo da média',equal:'Até 10% acima ou abaixo da média',pending:'Pendente'}[level];
    return '<div class="'+level+'" title="'+label+'"><span><b>'+(ok?fmt(v):'Pendente')+'</b><i style="height:'+(ok?Math.abs(v)/peak*80:0)+'%"></i></span>'+MONTHS[d.month].slice(0,3)+'/'+d.year+'</div>';
  }).join('');
+ for(const bar of bars.children){
+   const label=bar.title;bar.removeAttribute('title');
+   const value=bar.querySelector('b').textContent;
+   bar.onmousemove=e=>tip(e,'<b>'+name+' · '+bar.lastChild.textContent+'</b><br>'+value+'<br>'+label);
+   bar.onmouseleave=hideTip;
+ }
  const update=()=>{
   qs('costArrows').hidden=scroll.scrollWidth<=scroll.clientWidth+1;
   qs('costBack').disabled=scroll.scrollLeft<1;
