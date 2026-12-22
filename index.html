@@ -530,6 +530,14 @@ svg.cost-ring text{color:inherit;fill:currentColor!important}
 :is(#monthlyCost,.expanded-cost) .equal{--bar:#facc15}
 :is(#monthlyCost,.expanded-cost) .below{--bar:var(--green)}
 :is(#costBars,.expanded-cost-bars)>div:not(.pending) i{min-height:3px}
+#monthlyCost,.expanded-cost{--mean-color:#2558cc}
+body.dark #monthlyCost,body.dark .expanded-cost{--mean-color:#99c4ff}
+:is(#costBars,.expanded-cost-bars) span{position:relative}
+:is(#costBars,.expanded-cost-bars)[data-mean] span::after{content:"";position:absolute;left:-4px;right:-4px;bottom:var(--mean-height);border-top:2px dashed var(--mean-color);transform:translateY(1px);pointer-events:none;z-index:1}
+:is(#costBars,.expanded-cost-bars) b{position:relative;z-index:2;background:var(--card);padding-inline:2px;border-radius:3px}
+#chartModalVisual .expanded-cost-bars b{background:var(--bg)}
+.mc-key .mean-key{color:var(--mean-color);font-weight:700}
+.mc-key .mean-key::before{width:22px;height:0;border-top:2px dashed currentColor;vertical-align:middle;border-radius:0}
 .mc-key{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:10px}
 .mc-key span:before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--bar);margin-right:5px}
 :is(#costBars,.expanded-cost-bars) .pending b{font-size:11px;color:var(--muted);font-weight:500}
@@ -570,7 +578,7 @@ body:not(.waiting) #bootSummary{display:none}
  <div class="card-head"><div><div class="card-title">Custo mensal por categoria</div><div class="card-sub" id="costRange"></div></div>
  <select id="costChoice" aria-label="Categoria de custo"></select></div>
  <div class="mc-summary"><div id="costStats" aria-live="polite"></div><div id="costArrows"><button aria-label="Meses anteriores" id="costBack">‹</button> <button aria-label="Próximos meses" id="costNext">›</button></div></div>
- <div id="costScroll" tabindex="0" role="region" aria-label="Custos por mês"><div id="costBars"></div></div><div class="mc-key"><span class="above">Mais de 10% acima da média</span><span class="equal">Até 10% acima ou abaixo da média</span><span class="below">Mais de 10% abaixo da média</span></div>
+ <div id="costScroll" tabindex="0" role="region" aria-label="Custos por mês"><div id="costBars"></div></div><div class="mc-key"><span class="mean-key" hidden></span><span class="above">Mais de 10% acima da média</span><span class="equal">Até 10% acima ou abaixo da média</span><span class="below">Mais de 10% abaixo da média</span></div>
 </div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title">Custos fixos</div><div class="card-sub">Somatório mensal registrado</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="fixedMonthlyChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Categorias de custo</div><div class="card-sub">Peso das categorias disponíveis</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="fixedCategoryChart"></div></div></div><div class="grid"><div class="card"><div class="card-head"><div><div class="card-title">Taxa de limpeza</div><div class="card-sub">Gráfico respeitando a seleção de mês e ano</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="cleaningChart"></div></div><div class="card"><div class="card-head"><div><div class="card-title">Manutenção</div><div class="card-sub">Comparação mensal ou anual</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="costCompareChart"></div></div></div></section>
 <section id="tab-finance" class="hidden"><div class="kpis" id="financeKpis"></div><div class="grid finance-single-chart"><div class="card"><div class="card-head"><div><div class="card-title" id="finChartTitle">Financiamento</div><div class="card-sub" id="finChartSub">Parcelas registradas</div></div><span class="badge period-badge">Pendente</span></div><div class="chart" id="finMonthlyChart"></div></div></div><div class="notice">A parcela do financiamento entra uma única vez nos custos fixos. A aba Financiamento mostra o detalhamento da mesma parcela, sem duplicar o item “Apartamento”.</div></section>
 <section id="tab-projections" class="hidden">
@@ -2043,6 +2051,13 @@ function monthlyCategory(){
  const prev=scroll.scrollLeft,key=points.map(d=>d.year+'-'+d.month).join(',');
  const installments=name==='IPTU'?valid.filter(v=>v!==0):valid;
  const avgCents=installments.length?Math.round(sum/installments.length):null;
+ const meanKey=qs('monthlyCost').querySelector('.mean-key');
+ meanKey.hidden=avgCents===null;
+ bars.toggleAttribute('data-mean',avgCents!==null);
+ if(avgCents!==null){
+   bars.style.setProperty('--mean-height',(sum/100/installments.length/peak*80)+'%');
+   meanKey.textContent=(name==='IPTU'?'Média por parcela ':'Média mensal ')+fmt(avgCents/100);
+ }else bars.style.removeProperty('--mean-height');
  if(name==='IPTU')qs('costStats').innerHTML='Total <b>'+(valid.length?fmt(sum/100):'Pendente')+'</b> &nbsp; · &nbsp; Média por parcela <b>'+(avgCents===null?'—':fmt(avgCents/100))+'</b>';
  const annualMeans=new Map();
  if(name==='IPTU'&&new Set(points.map(d=>d.year)).size>1){
