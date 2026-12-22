@@ -1540,36 +1540,6 @@ function openChartModal(el){
     visual.appendChild(clone);
     /* O gráfico Balanço é construído em HTML, não em SVG; os eventos do original
        não são copiados ao ampliar, por isso são religados às barras clonadas. */
-    if(meta.type==='balance'){
-      const vals=meta.series[0].values;
-      const hi=Math.max(0,...vals),lo=Math.min(0,...vals);
-      const span=hi-lo||1;
-      const zero=lo<0?6+89*hi/span:100;
-      const plot=clone.firstElementChild.lastElementChild;
-      plot.lastElementChild.style.top=zero+'%';
-      clone.firstElementChild.style.padding='24px 12px 30px';plot.style.gap='2px';
-      clone.querySelectorAll('.balance-bar').forEach((bar,i)=>{
-        bar.style.pointerEvents='auto';
-        const axis=bar.nextElementSibling;
-        axis.textContent=meta.labels[i].replace(/^(Janeiro|Fevereiro|Março|Abril|Maio|Junho|Julho|Agosto|Setembro|Outubro|Novembro|Dezembro)/,m=>m.slice(0,3));
-        axis.style.bottom='-19px';axis.style.fontSize='13px';
-        bar.style.height=Math.max(0.5,Math.abs(vals[i]||0)*89/span)+'%';
-        if(vals[i]<0)bar.style.top=zero+'%';else bar.style.bottom=(100-zero)+'%';
-        clone.style.minWidth=Math.max(520,meta.labels.length*71+24)+'px';
-        clone.style.flexShrink='0';
-        const value=meta.series[0].values[i];
-        if(value!=null){
-         const text=document.createElement('span');
-         text.className='expanded-amount';
-         text.style.cssText='position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:750;color:var(--ink);pointer-events:none;'+(value>=0?'bottom:calc(100% + 4px)':'top:calc(100% + 4px)');
-         text.textContent=meta.labels.length>8?displayEditAmount(value):fmt(value);bar.appendChild(text);
-        }
-        bar.addEventListener('mousemove',e=>{
-          tip(e,'<b>'+meta.labels[i]+'</b><br>Balanço: '+(meta.series[0].values[i]==null?'Pendente':fmt(meta.series[0].values[i])));
-        });
-        bar.addEventListener('mouseleave',hideTip);
-      });
-    }
     clone.addEventListener('mouseleave',hideTip);
   }
 
@@ -1644,20 +1614,20 @@ function printChartModal(){
 }
 function lineChart(el,labels,series){const svg=svgBase(el),th=theme(),W=760,H=300,p={l:90,r:18,t:18,b:40},iw=W-p.l-p.r,ih=H-p.t-p.b,vals=series.flatMap(s=>s.values.filter(v=>v!=null));if(!vals.length){el.innerHTML='<div class="empty">Sem dados suficientes para este gráfico.</div>';return}let min=Math.min(0,...vals),max=Math.max(0,...vals);if(max===min)max=min+1;const span=max-min;for(let g=0;g<=4;g++){const yy=p.t+ih*g/4;addLine(svg,p.l,yy,W-p.r,yy,th.line,1,'4 5');addText(svg,p.l-8,yy+4,moneyK(max-span*g/4),th.muted,12,'end')}const n=labels.length,x=i=>p.l+(n===1?iw/2:iw*i/(n-1)),y=v=>p.t+(max-v)/span*ih;const monthShort=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];const displayLabels=labels.length===12&&labels.every((lab,i)=>lab===BASE_DATA.months[i])?monthShort:labels;labels.forEach((lab,i)=>{if((window.innerWidth>650 ? n<=12 : true))addText(svg,x(i),H-16,displayLabels[i],th.muted,12)});series.forEach(s=>{const pts=s.values.map((v,i)=>v==null?null:[x(i),y(v),i,v]).filter(Boolean);if(!pts.length)return;let d='';pts.forEach((q,i)=>d+=(i?'L':'M')+q[0]+','+q[1]);const pth=svgEl('path',{d,fill:'none',stroke:s.color,'stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'});if(s.dash)pth.setAttribute('stroke-dasharray',s.dash);svg.appendChild(pth);pts.forEach(q=>{const c=svgEl('circle',{cx:q[0],cy:q[1],r:4.7,fill:s.color,stroke:th.card,'stroke-width':2});c.dataset.amount=q[3];c.addEventListener('mousemove',e=>tip(e,'<b>'+labels[q[2]]+'</b><br>'+s.name+': '+fmt(q[3])));c.addEventListener('mouseleave',hideTip);svg.appendChild(c)})});rememberChart(el,el.closest('.card')?.querySelector('.card-title')?.textContent||'Gráfico',labels,series,'line')}
 function barChart(el,labels,values,opts={}){const compareLabels=compareMode&&labels.length<=2;const svg=svgBase(el),th=theme(),W=760,H=300,p={l:90,r:18,t:compareLabels?32:18,b:compareLabels?52:44},iw=W-p.l-p.r,ih=H-p.t-p.b,vals=values.filter(v=>v!=null);if(!vals.length){el.innerHTML='<div class="empty">Sem dados suficientes para este gráfico.</div>';return}if(compareLabels){const comparePoints=periodBounds().points;const y1=comparePoints[0]?.year||'';const y2=comparePoints[1]?.year||'';const legendStart=(W-140)/2;addText(svg,legendStart+18,10,y1,th.muted,11,'start','700');addText(svg,legendStart+88,10,y2,th.muted,11,'start','700');svg.appendChild(svgEl('rect',{x:legendStart+6,y:3,width:8,height:8,rx:2,fill:COLORS.blue}));svg.appendChild(svgEl('rect',{x:legendStart+76,y:3,width:8,height:8,rx:2,fill:COLORS.violet}))}let max=Math.max(0,...vals)*1.15||1,min=0;
-if(opts.signed){
- const top=Math.max(0,...vals),bottom=Math.min(0,...vals);
- const rough=(top-bottom||4)/4,unit=10**Math.floor(Math.log10(rough));
- const step=[1,2,2.5,4,5,10].find(k=>k*unit>=rough-Number.EPSILON*rough)*unit;
- max=Math.ceil(top*1.06/step)*step;
- min=Math.floor(bottom*1.06/step)*step;
- if(max===min)max=4;
- for(let j=Math.round(min/step);j<=Math.round(max/step);j++){
-  const tick=j*step,yy=p.t+ih*(max-tick)/(max-min);
-  addLine(svg,p.l,yy,W-p.r,yy,j?th.line:th.muted,j?1:1.25,j?'4 5':'');
-  const label=Math.abs(tick)>=1000?'R$ '+(tick/1000).toLocaleString('pt-BR')+' mil':'R$ '+tick.toLocaleString('pt-BR');
-  addText(svg,p.l-8,yy+4,label,th.muted,12,'end');
- }
-}else for(let g=0;g<=4;g++){const yy=p.t+ih*g/4;addLine(svg,p.l,yy,W-p.r,yy,th.line,1,'4 5');addText(svg,p.l-8,yy+4,moneyK(max-max*g/4),th.muted,12,'end')}const n=labels.length,slot=iw/n,bw=opts.signed?Math.min(86,slot*.58):Math.max(10,slot*.58);labels.forEach((lab,i)=>{const v=values[i];if(v==null)return;const x=p.l+slot*i+(slot-bw)/2,h=opts.signed?(v===0?0:Math.max(3,Math.abs(v)/(max-min)*ih)):Math.max(0,v)/max*ih,y=opts.signed?p.t+max/(max-min)*ih-(v<0?0:h):p.t+ih-h,barColor=opts.signed&&!compareLabels?(v<0?COLORS.lightRed:COLORS.green):compareLabels?(i===0?COLORS.blue:COLORS.violet):(opts.color||COLORS.blue),r=svgEl('rect',{x,y,width:bw,height:h,rx:7,fill:barColor});r.dataset.amount=v;if(opts.signed&&v===0){r.setAttribute('height',3);r.setAttribute('fill',th.muted)}r.addEventListener('mousemove',e=>{const point=compareLabels?periodBounds().points[i]:null;tip(e,'<b>'+(point?(lab+'/'+point.year):lab)+'</b><br>'+fmt(v))});r.addEventListener('mouseleave',hideTip);svg.appendChild(r);if(el.id==='maintenanceChart'&&slot>=80&&(n===1||h<12)){addText(svg,x+bw/2,y-8,fmt(v),th.ink,13,'middle','700');svg.lastElementChild.dataset.originalAmount='1'}if((window.innerWidth>650 ? n<=12 : true)){const monthShort=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];const isMonthSeries=labels.length===12&&labels.every((label,index)=>label===BASE_DATA.months[index]);const shown=compareLabels?lab:(isMonthSeries?monthShort[i]:(opts.labelLimit&&lab.length>opts.labelLimit?lab.slice(0,opts.labelLimit-1)+'…':(lab.length>11?lab.slice(0,10)+'…':lab)));addText(svg,x+bw/2,H-(compareLabels?20:16),shown,th.muted,12,'middle',compareLabels?'600':'400');if(opts.labelFontSize&&opts.labelFontSize<12){const label=svg.lastElementChild,current=parseFloat(label.getAttribute('font-size'))||12;label.setAttribute('font-size',String(current*opts.labelFontSize/12))}}});rememberChart(el,el.closest('.card')?.querySelector('.card-title')?.textContent||'Gráfico',compareLabels?labels.map((lab,i)=>{const point=periodBounds().points[i];return point?lab+'/'+point.year:lab}):labels,[{name:opts.name||'Valor',values,color:opts.color||COLORS.blue}],'bar')}
+if(opts.signed&&Math.min(...vals)<0){
+ const high=Math.max(0,...vals),loss=-Math.min(...vals);
+ const negativeSteps=high===0?4:Math.max(1,Math.min(3,Math.round(4*loss/(high+loss))));
+ const step=1.15*Math.max(loss/negativeSteps,high/Math.max(1,4-negativeSteps));
+ min=-negativeSteps*step;
+ max=(4-negativeSteps)*step;
+}
+for(let g=0;g<=4;g++){
+ const yy=p.t+ih*g/4,tick=max-(max-min)*g/4;
+ addLine(svg,p.l,yy,W-p.r,yy,th.line,1,'4 5');
+ addText(svg,p.l-8,yy+4,moneyK(Math.abs(tick)<0.001?0:tick),th.muted,12,'end');
+}
+const n=labels.length,slot=iw/n,bw=Math.max(10,slot*.58);
+labels.forEach((lab,i)=>{const v=values[i];if(v==null)return;const x=p.l+slot*i+(slot-bw)/2,h=opts.signed?(v===0?0:Math.max(3,Math.abs(v)/(max-min)*ih)):Math.max(0,v)/max*ih,y=opts.signed?p.t+max/(max-min)*ih-(v<0?0:h):p.t+ih-h,barColor=opts.signed&&!compareLabels?(v<0?COLORS.lightRed:COLORS.green):compareLabels?(i===0?COLORS.blue:COLORS.violet):(opts.color||COLORS.blue),r=svgEl('rect',{x,y,width:bw,height:h,rx:7,fill:barColor});r.dataset.amount=v;if(opts.signed&&v===0){r.setAttribute('height',3);r.setAttribute('fill',th.muted)}r.addEventListener('mousemove',e=>{const point=compareLabels?periodBounds().points[i]:null;tip(e,'<b>'+(point?(lab+'/'+point.year):lab)+'</b><br>'+fmt(v))});r.addEventListener('mouseleave',hideTip);svg.appendChild(r);if(el.id==='maintenanceChart'&&slot>=80&&(n===1||h<12)){addText(svg,x+bw/2,y-8,fmt(v),th.ink,13,'middle','700');svg.lastElementChild.dataset.originalAmount='1'}if((window.innerWidth>650 ? n<=12 : true)){const monthShort=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];const isMonthSeries=labels.length===12&&labels.every((label,index)=>label===BASE_DATA.months[index]);const shown=compareLabels?lab:(isMonthSeries?monthShort[i]:(opts.labelLimit&&lab.length>opts.labelLimit?lab.slice(0,opts.labelLimit-1)+'…':(lab.length>11?lab.slice(0,10)+'…':lab)));addText(svg,x+bw/2,H-(compareLabels?20:16),shown,th.muted,12,'middle',compareLabels?'600':'400');if(opts.labelFontSize&&opts.labelFontSize<12){const label=svg.lastElementChild,current=parseFloat(label.getAttribute('font-size'))||12;label.setAttribute('font-size',String(current*opts.labelFontSize/12))}}});rememberChart(el,el.closest('.card')?.querySelector('.card-title')?.textContent||'Gráfico',compareLabels?labels.map((lab,i)=>{const point=periodBounds().points[i];return point?lab+'/'+point.year:lab}):labels,[{name:opts.name||'Valor',values,color:opts.color||COLORS.blue}],'bar')}
 function groupedBar(el,labels,series){const svg=svgBase(el),th=theme(),W=760,H=300,p={l:90,r:18,t:34,b:44},iw=W-p.l-p.r,ih=H-p.t-p.b,all=series.flatMap(s=>s.values.filter(v=>v!=null));if(!all.length){el.innerHTML='<div class="empty">Sem dados suficientes.</div>';return}const max=Math.max(0,...all)*1.15||1;const compareByPeriod=compareMode&&periodBounds().points.length===2&&labels.length===2&&series.length>2&&!series.every(s=>/^20\\d{2}$/.test(s.name||''));const legendItems=compareByPeriod?periodBounds().points.map((pt,i)=>({name:String(pt.year),color:i===0?COLORS.blue:COLORS.violet})):series;const legendWidths=legendItems.map(s=>(s.name||'').length*7+58),legendTotal=legendWidths.reduce((a,b)=>a+b,0);let lx=Math.max(24,(W-legendTotal)/2);legendItems.forEach((s,i)=>{const w=legendWidths[i];svg.appendChild(svgEl('rect',{x:lx,y:8,width:9,height:9,rx:2,fill:s.color}));addText(svg,lx+15,16,s.name,th.muted,11,'start','700');lx+=w});for(let g=0;g<=4;g++){const yy=p.t+ih*g/4;addLine(svg,p.l,yy,W-p.r,yy,th.line,1,'4 5');addText(svg,p.l-8,yy+4,moneyK(max-max*g/4),th.muted,15,'end')}const n=labels.length,slot=iw/n,bw=Math.max(7,slot*.72/series.length);labels.forEach((lab,i)=>{series.forEach((s,j)=>{const v=s.values[i];if(v==null)return;const x=p.l+slot*i+slot*.14+j*bw,h=v/max*ih,y=p.t+ih-h,barColor=compareByPeriod?(i===0?COLORS.blue:COLORS.violet):s.color,r=svgEl('rect',{x,y,width:Math.max(3,bw-3),height:h,rx:5,fill:barColor});r.dataset.amount=v;r.addEventListener('mousemove',e=>{const pt=compareMode?periodBounds().points[i]:null;tip(e,'<b>'+lab+(pt?'/'+pt.year:'')+'</b><br>'+s.name+': '+fmt(v))});r.addEventListener('mouseleave',hideTip);svg.appendChild(r)});if((window.innerWidth>650 ? n<=12 : true))addText(svg,p.l+slot*i+slot/2,H-16,(compareMode&&n<=2)?lab:(lab.length>11?lab.slice(0,10)+'…':lab),th.muted,12)});rememberChart(el,el.closest('.card')?.querySelector('.card-title')?.textContent||'Gráfico',labels.map((lab,i)=>{const pt=compareMode?periodBounds().points[i]:null;return pt?lab+'/'+pt.year:lab}),series,'grouped')}
 function donutChart(el,labels,values,colors){
   const svg=svgBase(el,460,270),cx=133,cy=135,R=130,r=97,total=values.filter(v=>v!=null&&v>0).reduce((a,b)=>a+b,0);
@@ -2156,35 +2126,13 @@ function tableRows(targetId){const y=qs('yearSelect').value,p=periodBounds(),ys=
   explainAmount(cells[7],[['Balanço',fmt(r.result)],['÷ Receita',fmt(r.r)]],cells[7].textContent);
  });
 }
-function balanceBarChart(el,labels,values){
-  if(!el)return;
-  const valid=values.filter(v=>v!=null&&Number.isFinite(v));
-  if(!valid.length){el.innerHTML='<div class="empty">Sem dados suficientes para este gráfico.</div>';return}
-  const maxAbs=Math.max(1,...valid.map(v=>Math.abs(v)));
-  const points=periodBounds().points;
-  const comparison=compareMode&&qs('viewSelect').value==='monthly'&&labels.length===2&&points.length===2;
-  const yearLabels=labels.map((lab,i)=>comparison?String(points[i].year):lab);
-  const legend=comparison?'<div style="height:28px;flex:0 0 28px;display:flex;align-items:center;justify-content:center;gap:24px;font-size:12px;font-weight:750;color:var(--muted)">'+yearLabels.map((yr,i)=>'<span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:'+(i===0?COLORS.blue:COLORS.violet)+'"></i>'+yr+'</span>').join('')+'</div>':'';
-  el.innerHTML='<div style="height:100%;min-height:220px;display:flex;flex-direction:column;box-sizing:border-box;padding:10px 18px 28px 64px">'+legend+'<div style="position:relative;flex:1;min-height:0;width:100%;display:flex;align-items:stretch;justify-content:space-around;gap:8px;border-bottom:1px solid var(--line)">'+labels.map((lab,i)=>{
-    const v=values[i],pct=v==null?0:Math.max(2,Math.abs(v)/maxAbs*42),color=comparison?(i===0?COLORS.blue:COLORS.violet):(v>=0?COLORS.green:COLORS.red),displayLabel=comparison?lab+'/'+points[i].year:lab;
-    return '<div style="height:100%;flex:1;min-width:18px;position:relative;display:flex;align-items:center;justify-content:center"><div class="balance-bar" title="'+displayLabel+': '+(v==null?'Pendente':fmt(v))+'" style="width:70%;max-width:64px;height:'+pct+'%;background:'+color+';border-radius:7px;position:absolute;'+(v>=0?'bottom:50%':'top:50%')+'"></div><span style="position:absolute;bottom:-22px;font-size:15px;color:var(--muted);white-space:nowrap">'+((compareMode&&labels.length<=2)?lab:((window.innerWidth<=650&&i%2===1)?'':(lab.length>11?lab.slice(0,10)+'…':lab)))+'</span></div>'
-  }).join('')+'<div style="position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed var(--line);pointer-events:none"></div></div></div>';
-  el.querySelectorAll('.balance-bar').forEach((bar,i)=>{
-    const monthly=qs('viewSelect').value==='monthly',d=(compareMode?comparisonPoints():points)[i];
-    const range=monthly?null:periodForYear(labels[i],periodBounds());
-    const pts=monthly?[d]:Array.from({length:Math.max(0,range.end-range.start+1)},(_,j)=>({year:labels[i],month:range.start+j}));
-    explainPoints(bar,pts,'balance',(monthly?labels[i]+'/'+d.year:labels[i])+' · '+fmt(values[i]));
-  });
-  rememberChart(el,el.closest('.card')?.querySelector('.card-title')?.textContent||'Balanço',labels.map((lab,i)=>comparison?lab+'/'+points[i].year:lab),[{name:'Balanço',values,color:COLORS.green}],'balance');
-}
 function renderCleaningChart(){const y=qs('yearSelect').value,p=periodBounds(),view=qs('viewSelect').value,ys=y==='all'?years:[String(y)];if(view==='monthly'){const yr=y==='all'?years[years.length-1]:String(y);const activePoints=compareMode?comparisonPoints():(y==='all'?p.points:p.points.filter(d=>d.year===String(y)));barChart(qs('cleaningChart'),activePoints.map(d=>MONTHS[d.month]),activePoints.map(d=>DATA.cleaning?.[d.year]?.[d.month]??null),{color:COLORS.pink,name:'Taxa de limpeza'});}else{barChart(qs('cleaningChart'),ys,ys.map(yr=>sumPeriodForYear(DATA.cleaning?.[yr],yr,p)),{color:COLORS.pink,name:'Taxa de limpeza no período'});}}
 function renderFinance(){const y=qs('yearSelect').value,p=periodBounds(),view=qs('viewSelect').value,yrs=Object.keys(DATA.financing).sort((a,b)=>Number(a)-Number(b)),ys=y==='all'?yrs:[String(y)],title=qs('finChartTitle'),sub=qs('finChartSub');if(view==='monthly'){if(title)title.textContent='Financiamento mensal';if(sub)sub.textContent='Parcelas registradas no período';const activePoints=compareMode?comparisonPoints():(y==='all'?p.points:p.points.filter(d=>d.year===String(y)));const crossYear=!compareMode&&new Set(activePoints.map(d=>d.year)).size>1;barChart(qs('finMonthlyChart'),activePoints.map(d=>MONTHS[d.month].slice(0,3)+(crossYear?'/'+String(d.year).slice(-2):'')),activePoints.map(d=>DATA.financing[d.year]?.[d.month]??null),{color:COLORS.purple,name:'Financiamento'});}else{if(title)title.textContent='Financiamento anual';if(sub)sub.textContent='Total por ano no período';const activeYears=ys.filter(yy=>y==='all'||yy===String(y));barChart(qs('finMonthlyChart'),activeYears,activeYears.map(yy=>sumPeriodForYear(DATA.financing[yy],yy,p)),{color:COLORS.purple,name:'Financiamento no período'});}}
 function chartBalance(year,month){
  const {r,f,m,cl}=getMonthData(year,month);
  return ((Math.round((r??0)*100)-Math.round((f??0)*100)-Math.round((m??0)*100)-Math.round((cl??0)*100))/100);
 }
-function renderBalanceCosts(points,monthly){
- const el=qs('balanceCostsChart');
+function renderBalanceCharts(points,monthly){
  const groups=monthly?points.map(d=>[d]):[...new Set(points.map(d=>d.year))].map(y=>points.filter(d=>d.year===y));
  const multi=monthly&&!compareMode&&new Set(points.map(d=>d.year)).size>1;
  const labels=groups.map(([d])=>monthly?MONTHS[d.month].slice(0,3)+(multi?'/'+String(d.year).slice(-2):''):String(d.year));
@@ -2192,19 +2140,26 @@ function renderBalanceCosts(points,monthly){
   const {f,m,cl}=getMonthData(d.year,d.month);
   return sum+[f,m,cl].reduce((t,v)=>t+Math.round((v??0)*100),0);
  },0)/100);
- barChart(el,labels,totals,{color:COLORS.lightRed,name:'Custos totais'});
- el.querySelectorAll('rect[data-amount]').forEach((bar,i)=>{
+ const balances=groups.map(group=>group.reduce((sum,d)=>sum+Math.round(chartBalance(d.year,d.month)*100),0)/100);
+ for(const [id,values,type,name,color] of [
+  ['balanceOnlyChart',balances,'balance','Balanço',COLORS.green],
+  ['balanceCostsChart',totals,'cost','Custos totais',COLORS.lightRed]
+ ]){
+  const el=qs(id);
+  barChart(el,labels,values,{color,name,signed:type==='balance'});
+  el.querySelectorAll('rect[data-amount]').forEach((bar,i)=>{
    const d=groups[i][0];
-   explainPoints(bar,groups[i],'cost',(monthly?MONTHS[d.month]+'/'+d.year:labels[i])+' · '+fmt(totals[i]));
- });
+   explainPoints(bar,groups[i],type,(monthly?MONTHS[d.month]+'/'+d.year:labels[i])+' · '+fmt(values[i]));
+  });
+ }
 }
-function renderBalance(){const y=qs('yearSelect').value,p=periodBounds(),view=qs('viewSelect').value,ys=y==='all'?years:[String(y)],yr=y==='all'?years[years.length-1]:String(y);const title=qs('balanceChartTitle'),sub=qs('balanceChartSub');if(view==='monthly'){const activePoints=compareMode?comparisonPoints():(y==='all'?p.points:p.points.filter(d=>d.year===String(yr)));renderBalanceCosts(activePoints,true);if(title)title.textContent='Balanço mensal';if(sub)sub.textContent='Neste gráfico, pendências contam como R$ 0,00';const chart=qs('balanceOnlyChart'),multi=!compareMode&&new Set(activePoints.map(d=>d.year)).size>1;
- const balances=activePoints.map(d=>chartBalance(d.year,d.month));
- barChart(chart,activePoints.map(d=>MONTHS[d.month].slice(0,3)+(multi?'/'+String(d.year).slice(-2):'')),balances,{signed:true,name:'Balanço',color:COLORS.green});
- chart.querySelectorAll('rect[data-amount]').forEach((bar,i)=>{
-   const d=activePoints[i];
-   explainPoints(bar,[d],'balance',MONTHS[d.month]+'/'+d.year+' · '+fmt(balances[i]));
- });}else{renderBalanceCosts(p.rangePoints.filter(d=>y==='all'||String(d.year)===String(y)),false);if(title)title.textContent='Balanço anual';if(sub)sub.textContent='Neste gráfico, pendências contam como R$ 0,00';balanceBarChart(qs('balanceOnlyChart'),ys,ys.map(yy=>{const range=periodForYear(yy,p);let total=0;for(let i=range.start;i<=range.end;i++)total+=chartBalance(yy,i);return Math.round(total*100)/100}));}tableRows('balanceBody')}
+function renderBalance(){
+ const year=qs('yearSelect').value,p=periodBounds(),monthly=qs('viewSelect').value==='monthly';
+ const points=compareMode?comparisonPoints():(monthly?p.points:p.rangePoints).filter(d=>year==='all'||String(d.year)===year);
+ qs('balanceChartTitle').textContent=monthly?'Balanço mensal':'Balanço anual';
+ qs('balanceChartSub').textContent='Receita − custos totais · Pendências contam como R$ 0,00';
+ renderBalanceCharts(points,monthly);
+ tableRows('balanceBody')}
 function renderTable(){tableRows('dataBody');qs('dataNote').textContent='Os valores são recalculados automaticamente a cada lançamento salvo.'}
 function paidMonths(values){return values.filter(v=>Number.isFinite(Number(v))&&Number(v)>0).length}
 function renderSac(){
