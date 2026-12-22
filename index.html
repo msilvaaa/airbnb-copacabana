@@ -1738,6 +1738,41 @@ function syncMonthPickerUI(){
   });
 }
 function updatePeriodBadges(){const label=periodLabel();document.querySelectorAll('.period-badge').forEach(el=>el.textContent=label);const coverage=qs('coverageBadge');if(coverage)coverage.textContent=label;}
+function explainAmount(el,rows,total){
+ if(!el)return;
+ el.removeAttribute('title');
+ const html=rows.map(([label,value])=>'<div style="display:flex;gap:16px;justify-content:space-between"><span>'+label+'</span><b>'+value+'</b></div>').join('')+'<div style="border-top:1px solid #ffffff55;margin-top:5px;padding-top:4px">'+total+'</div>';
+ el.onmousemove=e=>{
+   tip(e,html);
+   const t=qs('tooltip');
+   t.style.left=Math.max(4,Math.min(innerWidth-t.offsetWidth-8,e.clientX+12))+'px';
+   t.style.top=Math.max(4,Math.min(innerHeight-t.offsetHeight-8,e.clientY+12))+'px';
+ };
+ el.onmouseleave=hideTip;
+}
+function explainPoints(el,pts,type,total){
+ const data=pts.map(d=>getMonthData(d.year,d.month));
+ const sum=k=>sumArr(data.map(x=>x[k]));
+ const rows=[];
+ if(type==='balance'||type==='cost'){
+   if(type==='balance')rows.push(['Receita',fmt(sum('r'))]);
+   for(const [k,label] of [['f','Custos fixos'],['m','Manutenção'],['cl','Taxa de limpeza']])
+    rows.push([(type==='balance'?'− ':'')+label,fmt(sum(k))]);
+ }else if(type==='fixed'){
+   for(const cat of FIXED_COMPOSITION_NAMES)rows.push([cat,fmt(sumArr(pts.map(d=>categoryValue(d.year,d.month,cat))))]);
+   rows.push(['Financiamento',fmt(sumArr(pts.map(d=>DATA.financing[d.year]?.[d.month])))]);
+ }else{
+   const groups=new Map();
+   pts.forEach(d=>{
+    const v=type==='count'?1:DATA[type]?.[d.year]?.[d.month];
+    if(v==null)return;
+    const key=pts.length>12?d.year:MONTHS[d.month].slice(0,3)+'/'+d.year;
+    groups.set(key,(groups.get(key)||0)+v);
+   });
+   groups.forEach((v,k)=>rows.push([k,type==='count'?v:fmt(v)]));
+ }
+ explainAmount(el,rows.length?rows:[['Sem lançamentos','']],total);
+}
 function renderKpis(){
   const y=qs('yearSelect').value,p=periodBounds(),view=qs('viewSelect').value;
   let rev=0,revComplete=0,fix=0,maint=0,balance=null,margin=null,complete=0;
@@ -1786,6 +1821,18 @@ function renderKpis(){
   qs('kpis').innerHTML=[['Receita',fmt(rev),revenueNote,''],['Balanço',(balance==null?('Pendente'):fmt(balance)),balance==null?'sem meses completos':'receita − custos dos meses completos',' balance-fixed'],['Custos totais',fmt(custosTotaisOverview),'lançamentos registrados no período',''],['Custos fixos',fmt(fix),'total registrado no período',''],['Manutenção',fmt(maint),'separada dos custos fixos',''],['Financiamento',fmt(finTotal),'total do período','']].map(a=>'<div class="kpi"><div class="k-label">'+a[0]+'</div><div class="k-val'+a[3]+'">'+a[1]+'</div><div class="k-sub">'+a[2]+'</div></div>').join('');
   qs('financeKpis').innerHTML=[['Financiamento',fmt(finTotal),'total do período'],['Parcela média',fmt(finAvg),'nos meses disponíveis'],['Número de meses pagos',finTotal==null?'Pendente':finCount,'parcelas > 0 no período'],['Primeiro registro','2020','base histórica']].map(a=>'<div class="kpi"><div class="k-label">'+a[0]+'</div><div class="k-val">'+a[1]+'</div><div class="k-sub">'+a[2]+'</div></div>').join('');
   const custosTotaisBalance=custosTotaisOverview;qs('balanceKpis').innerHTML=[['Receita',fmt(rev),revenueNote],['Balanço',(balance==null?('Pendente'):fmt(balance)),balance==null?'sem meses completos':balance>=0?'positivo':'negativo','balance-fixed'],['Custos totais',fmt(custosTotaisBalance),'lançamentos registrados no período'],['Margem',pct(margin),'sobre a receita dos meses completos',' margin-fixed'],['Cobertura',complete,'mês(es) calculáveis']].map(a=>'<div class="kpi"><div class="k-label">'+a[0]+'</div><div class="k-val '+(a[3]||'')+'">'+a[1]+'</div><div class="k-sub">'+a[2]+'</div></div>').join('');
+  hideTip();
+  for(const id of ['kpis','balanceKpis','costKpis','financeKpis']){
+    const types={kpis:['revenue','balance','cost','fixed','maintenance','financing'],balanceKpis:['revenue','balance','cost','margin','count'],costKpis:['fixed','maintenance','cleaning','share'],financeKpis:['financing','average']}[id];
+    types.forEach((type,i)=>{
+      const el=qs(id).children[i],total=el.querySelector('.k-label').textContent+' · '+el.querySelector('.k-val').textContent;
+      if(type==='margin')return explainAmount(el,[['Balanço',fmt(balance)],['÷ Receita dos meses completos',fmt(complete?revComplete:null)]],total);
+      if(type==='share')return explainAmount(el,[['Manutenção',fmt(maint)],['÷ Fixos + manutenção',fmt(fix+maint)]],total);
+      if(type==='average')return explainAmount(el,[['Financiamento',fmt(finTotal)],['÷ Meses com valor',finPeriodValues.length]],total);
+      const pts=type==='financing'?(view==='monthly'?finPoints:finYears.filter(yy=>y==='all'||yy===String(y)).flatMap(year=>Array.from({length:Math.max(0,p.end-p.start+1)},(_,j)=>({year,month:p.start+j})))):type==='balance'||type==='count'?selectedBalancePoints:selectedPoints;
+      explainPoints(el,pts,type,total);
+    });
+  }
 }
 function renderOverview(){
   const y=qs('yearSelect').value,p=periodBounds(),view=qs('viewSelect').value;
@@ -1902,7 +1949,13 @@ function renderCosts(){monthlyCategory();const y=qs('yearSelect').value,p=period
     barChart(qs('costCompareChart'),labels,activePoints.map(d=>DATA.maintenance[d.year]?.[d.month]??null),{color:COLORS.orange,name:'Manutenção'});
   } else{barChart(qs('fixedMonthlyChart'),ys,ys.map(yr=>sumPeriodForYear(DATA.fixed[yr],yr,p)),{color:COLORS.lightRed,name:'Custos fixos no período'});const cats=categoryTotalsRange(y,p.start,p.end),es=Object.entries(cats).sort((a,b)=>b[1]-a[1]);barChart(qs('fixedCategoryChart'),es.map(e=>e[0]),es.map(e=>e[1]),{color:COLORS.violet,name:'Custo no período',labelFontSize:10,labelLimit:8});barChart(qs('costCompareChart'),ys,ys.map(yr=>sumPeriodForYear(DATA.maintenance[yr],yr,p)),{color:COLORS.orange,name:'Manutenção'});}renderCleaningChart()}
 function renderCleaning(){const y=qs('yearSelect').value,p=periodBounds(),view=qs('viewSelect').value,ys=years;const selected=y==='all'?ys:[String(y)];let total=0,count=0;selected.forEach(yr=>{const vals=DATA.cleaning?.[yr]||[];for(let i=p.start;i<=p.end;i++){const v=vals[i];if(v!=null&&Number.isFinite(v)){total+=v;count++}}});qs('cleaningKpis').innerHTML=[['Taxa de limpeza',fmt(total),'total do período'],['Lançamentos',count,'meses com valor registrado'],['Média',fmt(count?total/count:null),'por lançamento']].map(a=>'<div class="kpi"><div class="k-label">'+a[0]+'</div><div class="k-val">'+a[1]+'</div><div class="k-sub">'+a[2]+'</div></div>').join('');if(view==='monthly'){const yr=y==='all'?ys[ys.length-1]:String(y);barChart(qs('cleaningMonthlyChart'),p.indices.map(i=>MONTHS[i]),p.indices.map(i=>DATA.cleaning?.[yr]?.[i]??null),{color:COLORS.pink,name:'Taxa de limpeza'});}else{barChart(qs('cleaningMonthlyChart'),selected,selected.map(yr=>sumPeriodForYear(DATA.cleaning?.[yr],yr,p)),{color:COLORS.pink,name:'Taxa de limpeza no período'});}barChart(qs('cleaningAnnualChart'),selected,selected.map(yr=>sumPeriodForYear(DATA.cleaning?.[yr],yr,p)),{color:COLORS.pink,name:'Taxa de limpeza por ano'});const body=qs('cleaningBody');body.innerHTML=ys.map(yr=>{const vals=DATA.cleaning?.[yr]||Array(12).fill(null);const t=sumArr(vals);return '<tr><td><strong>'+yr+'</strong></td>'+vals.map(v=>'<td>'+fmt(v)+'</td>').join('')+'<td>'+fmt(t)+'</td></tr>'}).join('')}
-function tableRows(targetId){const y=qs('yearSelect').value,p=periodBounds(),ys=y==='all'?years:[String(y)],rows=[];if(compareMode){p.points.forEach(d=>{const x=getMonthData(String(d.year),d.month);if(x.r!=null||x.f!=null||x.m!=null||x.cl!=null)rows.push({yr:String(d.year),i:d.month,...x})})}else ys.forEach(yr=>{const r=periodForYear(yr,p);for(let i=r.start;i<=r.end;i++){const d=getMonthData(yr,i);if(d.r!=null||d.f!=null||d.m!=null||d.cl!=null)rows.push({yr,i,...d})}});qs(targetId).innerHTML=rows.map(r=>'<tr><td>'+MONTHS[r.i]+'/'+r.yr+'</td><td>'+fmt(r.r)+'</td><td>'+fmt(r.f)+'</td><td>'+fmt(r.m)+'</td><td>'+fmt(r.cl)+'</td><td>'+fmt(r.total)+'</td><td class="'+(r.result==null?'':r.result>=0?'positive':'negative')+'"'+(r.result==null?' title="dados incompletos" aria-label="Pendente, dados incompletos"':'')+'>'+(r.result==null?'Pendente':fmt(r.result))+'</td><td class="'+(r.margin==null?'':r.margin>=0?'positive':'negative')+'">'+pct(r.margin)+'</td></tr>').join('')||'<tr><td colspan="8">Sem dados para a seleção.</td></tr>'}
+function tableRows(targetId){const y=qs('yearSelect').value,p=periodBounds(),ys=y==='all'?years:[String(y)],rows=[];if(compareMode){p.points.forEach(d=>{const x=getMonthData(String(d.year),d.month);if(x.r!=null||x.f!=null||x.m!=null||x.cl!=null)rows.push({yr:String(d.year),i:d.month,...x})})}else ys.forEach(yr=>{const r=periodForYear(yr,p);for(let i=r.start;i<=r.end;i++){const d=getMonthData(yr,i);if(d.r!=null||d.f!=null||d.m!=null||d.cl!=null)rows.push({yr,i,...d})}});qs(targetId).innerHTML=rows.map(r=>'<tr><td>'+MONTHS[r.i]+'/'+r.yr+'</td><td>'+fmt(r.r)+'</td><td>'+fmt(r.f)+'</td><td>'+fmt(r.m)+'</td><td>'+fmt(r.cl)+'</td><td>'+fmt(r.total)+'</td><td class="'+(r.result==null?'':r.result>=0?'positive':'negative')+'"'+(r.result==null?' title="dados incompletos" aria-label="Pendente, dados incompletos"':'')+'>'+(r.result==null?'Pendente':fmt(r.result))+'</td><td class="'+(r.margin==null?'':r.margin>=0?'positive':'negative')+'">'+pct(r.margin)+'</td></tr>').join('')||'<tr><td colspan="8">Sem dados para a seleção.</td></tr>';
+ if(targetId==='balanceBody')rows.forEach((r,i)=>{
+  const cells=qs(targetId).rows[i].cells;
+  for(const [j,type] of [[2,'fixed'],[5,'cost'],[6,'balance']])explainPoints(cells[j],[{year:r.yr,month:r.i}],type,cells[j].textContent);
+  explainAmount(cells[7],[['Balanço',fmt(r.result)],['÷ Receita',fmt(r.r)]],cells[7].textContent);
+ });
+}
 function balanceBarChart(el,labels,values){
   if(!el)return;
   const valid=values.filter(v=>v!=null&&Number.isFinite(v));
@@ -1916,7 +1969,12 @@ function balanceBarChart(el,labels,values){
     const v=values[i],pct=v==null?0:Math.max(2,Math.abs(v)/maxAbs*42),color=comparison?(i===0?COLORS.blue:COLORS.violet):(v>=0?COLORS.green:COLORS.red),displayLabel=comparison?lab+'/'+points[i].year:lab;
     return '<div style="height:100%;flex:1;min-width:18px;position:relative;display:flex;align-items:center;justify-content:center"><div class="balance-bar" title="'+displayLabel+': '+(v==null?'Pendente':fmt(v))+'" style="width:70%;max-width:64px;height:'+pct+'%;background:'+color+';border-radius:7px;position:absolute;'+(v>=0?'bottom:50%':'top:50%')+'"></div><span style="position:absolute;bottom:-22px;font-size:15px;color:var(--muted);white-space:nowrap">'+((compareMode&&labels.length<=2)?lab:((window.innerWidth<=650&&i%2===1)?'':(lab.length>11?lab.slice(0,10)+'…':lab)))+'</span></div>'
   }).join('')+'<div style="position:absolute;left:0;right:0;top:50%;border-top:1.5px dashed var(--line);pointer-events:none"></div></div></div>';
-  el.querySelectorAll('.balance-bar').forEach((bar,i)=>{const displayLabel=comparison?labels[i]+'/'+points[i].year:labels[i];bar.addEventListener('mousemove',e=>tip(e,'<b>'+displayLabel+'</b><br>Balanço: '+(values[i]==null?'Pendente':fmt(values[i]))));bar.addEventListener('mouseleave',hideTip)});
+  el.querySelectorAll('.balance-bar').forEach((bar,i)=>{
+    const monthly=qs('viewSelect').value==='monthly',d=(compareMode?comparisonPoints():points)[i];
+    const range=monthly?null:periodForYear(labels[i],periodBounds());
+    const pts=monthly?[d]:Array.from({length:Math.max(0,range.end-range.start+1)},(_,j)=>({year:labels[i],month:range.start+j}));
+    explainPoints(bar,pts,'balance',(monthly?labels[i]+'/'+d.year:labels[i])+' · '+fmt(values[i]));
+  });
   rememberChart(el,el.closest('.card')?.querySelector('.card-title')?.textContent||'Balanço',labels.map((lab,i)=>comparison?lab+'/'+points[i].year:lab),[{name:'Balanço',values,color:COLORS.green}],'balance');
 }
 function renderCleaningChart(){const y=qs('yearSelect').value,p=periodBounds(),view=qs('viewSelect').value,ys=y==='all'?years:[String(y)];if(view==='monthly'){const yr=y==='all'?years[years.length-1]:String(y);const activePoints=compareMode?comparisonPoints():(y==='all'?p.points:p.points.filter(d=>d.year===String(y)));barChart(qs('cleaningChart'),activePoints.map(d=>MONTHS[d.month]),activePoints.map(d=>DATA.cleaning?.[d.year]?.[d.month]??null),{color:COLORS.pink,name:'Taxa de limpeza'});}else{barChart(qs('cleaningChart'),ys,ys.map(yr=>sumPeriodForYear(DATA.cleaning?.[yr],yr,p)),{color:COLORS.pink,name:'Taxa de limpeza no período'});}}
