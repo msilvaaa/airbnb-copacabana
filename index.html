@@ -520,19 +520,27 @@ svg.cost-ring text{color:inherit;fill:currentColor!important}
 .mc-summary{margin:10px 0;color:var(--muted);font-size:12px}
 #costStats b{color:var(--ink);font-size:14px}
 #costScroll{overflow-x:auto;scrollbar-color:var(--line) transparent}
-#costBars{display:flex;width:max-content;min-width:100%;background:repeating-linear-gradient(to top,transparent 0 39px,var(--line) 39px 40px) 0 0/100% 160px no-repeat}
-#costBars>div{flex:1;min-width:90px;text-align:center;color:var(--muted);font-size:12px;font-weight:600;padding:0 4px 8px}
-#costBars span{height:160px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border-bottom:1px solid var(--line);margin-bottom:8px}
-#costBars b{color:var(--ink);font-size:12px;white-space:nowrap;margin-bottom:5px}
-#costBars i{width:52%;max-width:56px;background:var(--bar,transparent);border-radius:6px 6px 0 0}
-#costBars>div:hover i{filter:brightness(.9)}
-#monthlyCost .above{--bar:var(--light-red)}
-#monthlyCost .equal{--bar:#facc15}
-#monthlyCost .below{--bar:var(--green)}
-#costBars>div:not(.pending) i{min-height:3px}
+:is(#costBars,.expanded-cost-bars){display:flex;width:max-content;min-width:100%;background:repeating-linear-gradient(to top,transparent 0 39px,var(--line) 39px 40px) 0 0/100% 160px no-repeat}
+:is(#costBars,.expanded-cost-bars)>div{flex:1;min-width:90px;text-align:center;color:var(--muted);font-size:12px;font-weight:600;padding:0 4px 8px}
+:is(#costBars,.expanded-cost-bars) span{height:160px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;border-bottom:1px solid var(--line);margin-bottom:8px}
+:is(#costBars,.expanded-cost-bars) b{color:var(--ink);font-size:12px;white-space:nowrap;margin-bottom:5px}
+:is(#costBars,.expanded-cost-bars) i{width:52%;max-width:56px;background:var(--bar,transparent);border-radius:6px 6px 0 0}
+:is(#costBars,.expanded-cost-bars)>div:hover i{filter:brightness(.9)}
+:is(#monthlyCost,.expanded-cost) .above{--bar:var(--light-red)}
+:is(#monthlyCost,.expanded-cost) .equal{--bar:#facc15}
+:is(#monthlyCost,.expanded-cost) .below{--bar:var(--green)}
+:is(#costBars,.expanded-cost-bars)>div:not(.pending) i{min-height:3px}
 .mc-key{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:10px}
 .mc-key span:before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--bar);margin-right:5px}
-#costBars .pending b{font-size:11px;color:var(--muted);font-weight:500}
+:is(#costBars,.expanded-cost-bars) .pending b{font-size:11px;color:var(--muted);font-weight:500}
+
+#costBars,#monthlyCost .card-title{cursor:zoom-in}
+.expanded-cost{width:100%;min-width:0}
+.expanded-cost .expanded-cost-scroll{overflow-x:auto}
+#chartModalVisual .expanded-cost-bars{background-size:100% 100%;width:100%}
+#chartModalVisual .expanded-cost-bars>div{min-width:var(--column-width,88px)}
+#chartModalVisual .expanded-cost-bars span{height:clamp(255px,49vh,500px)}
+@media print{.expanded-cost .expanded-cost-scroll{overflow:visible}#chartModalVisual .expanded-cost-bars{flex-wrap:wrap}#chartModalVisual .expanded-cost-bars>div{min-width:8.33%;padding:0}#chartModalVisual .expanded-cost-bars b{font-size:9px}}
 @media print{#costScroll{overflow:visible}#costBars{width:100%;flex-wrap:wrap;background:none}#costBars>div{min-width:8.33%;padding:0;break-inside:avoid}#costBars span{height:90px}#costBars b{font-size:9px}#costArrows{display:none}}
 </style></head>
 <body>
@@ -1408,6 +1416,9 @@ function expandedAmounts(svg,meta){
    else node.setAttribute('transform','scale('+scale+' 1)');
   }
  }
+ if(!ring)svg.querySelectorAll('text').forEach(node=>{
+   if(Number(node.getAttribute('y'))>=280)node.setAttribute('y',node.getAttribute('y')==='280'?265:274);
+ });
  const used=[];
  function amount(x,y,v,size,anchor='middle'){
   const label=svgEl('text',{x,y,fill:'var(--ink)','text-anchor':anchor,'font-weight':750,'pointer-events':'none',class:'expanded-amount'});
@@ -1436,7 +1447,7 @@ function expandedAmounts(svg,meta){
  if(n>12&&window.innerWidth>650)meta.labels.forEach((lab,i)=>{
   const line=!!svg.querySelector('circle');
   const x=90+652*(line?i/(n-1):(i+.5)/n);
-  addText(svg,x*scale,284,lab.includes('/')?lab:lab.slice(0,3),theme().muted,11);
+  addText(svg,x*scale,274,lab.includes('/')?lab:lab.slice(0,3),theme().muted,11);
  });
 }
 function openChartModal(el){
@@ -1447,7 +1458,23 @@ function openChartModal(el){
   qs('chartModalSub').textContent='Detalhamento completo do período exibido · os dados originais permanecem preservados';
   visual.innerHTML='';
   const original=el.querySelector('svg');
-  if(original){
+  if(meta.type==='monthlyCost'){
+    qs('chartModalSub').textContent=qs('costRange').textContent;
+    const box=document.createElement('div');
+    box.className='expanded-cost';
+    const scroller=document.createElement('div');
+    scroller.className='expanded-cost-scroll';
+    scroller.tabIndex=0;
+    const clone=el.cloneNode(true);
+    clone.removeAttribute('id');
+    clone.removeAttribute('data-chart-ready');
+    clone.className='expanded-cost-bars';
+    clone.style.setProperty('--column-width',meta.series[0].values.some(v=>v>=1000)?'95px':'80px');
+    scroller.append(clone);
+    box.append(scroller,qs('monthlyCost').querySelector('.mc-key').cloneNode(true));
+    visual.append(box);
+    requestAnimationFrame(()=>{scroller.scrollLeft=qs('costScroll').scrollLeft/Math.max(1,el.scrollWidth)*clone.scrollWidth});
+  }else if(original){
     const clone=original.cloneNode(true);
     clone.removeAttribute('width');clone.removeAttribute('height');
     clone.style.width='100%';clone.style.height='100%';
@@ -1505,16 +1532,28 @@ function openChartModal(el){
     /* O gráfico Balanço é construído em HTML, não em SVG; os eventos do original
        não são copiados ao ampliar, por isso são religados às barras clonadas. */
     if(meta.type==='balance'){
+      const vals=meta.series[0].values;
+      const hi=Math.max(0,...vals),lo=Math.min(0,...vals);
+      const span=hi-lo||1;
+      const zero=lo<0?6+89*hi/span:100;
+      const plot=clone.firstElementChild.lastElementChild;
+      plot.lastElementChild.style.top=zero+'%';
+      clone.firstElementChild.style.padding='24px 12px 30px';plot.style.gap='2px';
       clone.querySelectorAll('.balance-bar').forEach((bar,i)=>{
         bar.style.pointerEvents='auto';
-        clone.style.minWidth=Math.max(520,meta.labels.length*88+96)+'px';
+        const axis=bar.nextElementSibling;
+        axis.textContent=meta.labels[i].replace(/^(Janeiro|Fevereiro|Março|Abril|Maio|Junho|Julho|Agosto|Setembro|Outubro|Novembro|Dezembro)/,m=>m.slice(0,3));
+        axis.style.bottom='-19px';axis.style.fontSize='13px';
+        bar.style.height=Math.max(0.5,Math.abs(vals[i]||0)*89/span)+'%';
+        if(vals[i]<0)bar.style.top=zero+'%';else bar.style.bottom=(100-zero)+'%';
+        clone.style.minWidth=Math.max(520,meta.labels.length*71+24)+'px';
         clone.style.flexShrink='0';
         const value=meta.series[0].values[i];
         if(value!=null){
          const text=document.createElement('span');
          text.className='expanded-amount';
          text.style.cssText='position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:12px;font-weight:750;color:var(--ink);pointer-events:none;'+(value>=0?'bottom:calc(100% + 4px)':'top:calc(100% + 4px)');
-         text.textContent=fmt(value);bar.appendChild(text);
+         text.textContent=meta.labels.length>8?displayEditAmount(value):fmt(value);bar.appendChild(text);
         }
         bar.addEventListener('mousemove',e=>{
           tip(e,'<b>'+meta.labels[i]+'</b><br>Balanço: '+(meta.series[0].values[i]==null?'Pendente':fmt(meta.series[0].values[i])));
@@ -1528,6 +1567,7 @@ function openChartModal(el){
   let html='<h3>Resumo do gráfico</h3>';
   const all=meta.series.flatMap(s=>s.values.filter(v=>v!=null && Number.isFinite(v)));
   const st=chartStats(all);
+  if(meta.type==='monthlyCost'&&meta.series[0].name==='IPTU')st.avg=chartStats(all.filter(v=>v!==0)).avg;
   html+='<div class="detail-summary">';
   html+='<div class="detail-box"><div class="detail-label">Total</div><div class="detail-value">'+chartNumber(st.total)+'</div></div>';
   html+='<div class="detail-box"><div class="detail-label">Média</div><div class="detail-value">'+chartNumber(st.avg)+'</div></div>';
@@ -1539,6 +1579,7 @@ function openChartModal(el){
     const indexed=s.values.map((v,i)=>({v,i})).filter(x=>x.v!=null && Number.isFinite(x.v));
     const a=indexed.map(x=>x.v);
     const x=chartStats(a);
+    if(meta.type==='monthlyCost'&&s.name==='IPTU')x.avg=st.avg;
     const first=indexed[0], last=indexed[indexed.length-1];
     let change=null;
     if(first && last && first.v!==0) change=(last.v-first.v)/Math.abs(first.v);
@@ -2026,6 +2067,11 @@ function monthlyCategory(){
    bar.onmousemove=e=>tip(e,'<b>'+name+' · '+bar.lastChild.textContent+'</b><br>'+value+'<br>'+label);
    bar.onmouseleave=hideTip;
  }
+ rememberChart(bars,'Custo mensal por categoria · '+name,points.map(d=>MONTHS[d.month].slice(0,3)+'/'+d.year),[{name,values,color:COLORS.blue}],'monthlyCost');
+ const openCosts=()=>openChartModal(bars);
+ qs('monthlyCost').querySelector('.card-title').onclick=openCosts;
+ scroll.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();openCosts()}};
+ scroll.setAttribute('aria-label','Custos por mês. Pressione Enter para ampliar.');
  const update=()=>{
   qs('costArrows').hidden=scroll.scrollWidth<=scroll.clientWidth+1;
   qs('costBack').disabled=scroll.scrollLeft<1;
@@ -2894,7 +2940,7 @@ async function refreshFinance(){
       if(qs('cleaningModal').classList.contains('open'))renderCleaningTable();
       if(qs('ratingSummaryModal').classList.contains('open'))openRatingSummary();
       if(qs('chartModal').classList.contains('open')&&activeGraph){
-        if(activeGraph.querySelector('svg'))openChartModal(activeGraph);else closeChartModal();
+        if(activeGraph.id==='costBars'||activeGraph.querySelector('svg'))openChartModal(activeGraph);else closeChartModal();
       }
     }
     savePreview();
