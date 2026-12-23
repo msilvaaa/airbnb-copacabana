@@ -2353,6 +2353,7 @@ function renderProjections(){
  const means=Array.from({length:12},(_,i)=>{const vs=matrix.map(row=>row[i]).filter(Number.isFinite);return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null});
  field('key').querySelector('.pj-good').textContent='Bom · mais de 10% '+(isCost?'abaixo':'acima');
  field('key').querySelector('.pj-low').textContent='Ruim · mais de 10% '+(isCost?'acima':'abaixo');
+ const pickedYears=map.pickedYears??=new Set();
  const selected=map.selectedMonths??=new Set();
  const currentKey=now.slice(0,4)+'-'+(Number(now.slice(5))-1);
  if(map.autoMonth!==false){selected.clear();selected.add(currentKey)}
@@ -2396,18 +2397,19 @@ function renderProjections(){
    else field('amount').innerHTML=`<div class="season-result" style="--tone:var(--blue);text-align:center;font-variant-numeric:tabular-nums"><div><small>Meses selecionados</small><b id="pj-count">${n}</b></div><div><small>Soma</small><b id="pj-sum">${brl(cents/100)}</b></div><div><small>Média mensal</small><b id="pj-avg">${brl(Math.round(cents/n)/100)}</b></div></div>`;
    if(missingCount&&selected.size>1&&n)field('amount').insertAdjacentHTML('beforeend','<small>'+missingCount+' mês(es) pendente(s) fora do cálculo</small>');
    showYearTotal();
-   clear.disabled=!selected.size&&!map.totalYear;
+   clear.disabled=!selected.size&&!pickedYears.size;
  }
  function showYearTotal(){
-   const year=map.totalYear,box=field('amount').querySelector('.season-result');
+   const box=field('amount').querySelector('.season-result');
    box.querySelector('.season-total')?.remove();
-   for(const b of map.querySelectorAll('[data-season-year]'))b.setAttribute('aria-pressed',String(b.dataset.seasonYear===year));
-   const row=matrix[ys.indexOf(year)];
-   box.classList.toggle('with-year',!!row);
-   if(!row)return;
-   const values=row.filter(Number.isFinite);
+   for(const b of map.querySelectorAll('[data-season-year]'))b.setAttribute('aria-pressed',String(pickedYears.has(b.dataset.seasonYear)));
+   const fallback=([...selected].at(-1)||currentKey).split('-')[0];
+   const years=pickedYears.size?ys.filter(y=>pickedYears.has(y)):[fallback];
+   box.classList.add('with-year');
+   const values=years.flatMap(y=>matrix[ys.indexOf(y)]||[]).filter(Number.isFinite);
    const total=values.reduce((sum,v)=>sum+Math.round(v*100),0);
-   const label=values.length&&values.length<12?'Total parcial':'Total';
+   const label=values.length&&values.length<12*years.length?'Total parcial':'Total';
+   const year=years.length===1?years[0]:years.length+' anos';
    box.insertAdjacentHTML('beforeend','<div class="season-total"><small>'+label+' de '+year+'</small><b>'+(values.length?brl(total/100):'Pendente')+'</b></div>');
  }
  function setMulti(on){
@@ -2416,14 +2418,17 @@ function renderProjections(){
  }
  setMulti(multi.getAttribute('aria-pressed')==='true');
  multi.onclick=()=>setMulti(multi.getAttribute('aria-pressed')!=='true');
- clear.onclick=()=>{map.totalYear=null;setMulti(false);map.autoMonth=true;selected.clear();summarize()};
+ clear.onclick=()=>{pickedYears.clear();setMulti(false);map.autoMonth=true;selected.clear();summarize()};
  map.onclick=e=>{
    const button=e.target.closest('button');
    if(!button)return;
    if(button.dataset.seasonYear){
-     map.totalYear=map.totalYear===button.dataset.seasonYear?null:button.dataset.seasonYear;
-     showYearTotal();clear.disabled=!map.totalYear&&!selected.size;return;
+     const year=button.dataset.seasonYear;
+     if(pickedYears.has(year))pickedYears.delete(year);
+     else pickedYears.add(year);
+     showYearTotal();clear.disabled=!pickedYears.size&&!selected.size;return;
    }
+   pickedYears.clear();
    const key=button.dataset.month;
    if(map.autoMonth!==false)selected.clear();
    map.autoMonth=false;
