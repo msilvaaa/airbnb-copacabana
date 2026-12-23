@@ -2369,12 +2369,16 @@ function renderProjections(){
  return '<td class="'+cls+'"><button type="button"'+attrs+' title="'+desc+'" aria-label="'+desc+'">'+seasonNumber.format(v/1000)+'</button></td>'
  }).join('')+'</tr>').join('')+'</tbody></table>';
  function showResult(key){
- const [year,index]=key.split('-'),i=Number(index),avg=Math.round(means[i]*100),value=amounts.get(key),delta=value-avg;
+ const [year,index]=key.split('-'),i=Number(index),avg=Math.round(means[i]*100),value=amounts.get(key);
  const status=map.querySelector('[data-month="'+key+'"]').dataset.status;
+ renderComparison(MONTHS[i]+' de '+year,'Média de '+MONTHS[i].toLowerCase(),value,avg,status);
+ }
+ function renderComparison(period,reference,value,avg,status){
+ const delta=value-avg;
  const tone={Bom:isCost?'red':'green',Regular:'orange',Ruim:isCost?'green':'red'}[status];
  const pct=avg!==0?(Math.abs(delta)*100/Math.abs(avg)).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% ':'';
  const label=delta===0?'Na média':pct+(delta>0?'acima':'abaixo')+' da média';
- field('amount').innerHTML=`<div class="season-result" style="--tone:var(--${tone})"><div>${MONTHS[i]} de ${year}<span>${status}</span><b>${brl(value/100)}</b></div><div><small>Média de ${MONTHS[i].toLowerCase()}</small><b>${brl(avg/100)}</b></div><div><small>${label}</small><b>${delta>0?'+ ':delta<0?'− ':''}${brl(Math.abs(delta)/100)}</b></div></div>`;
+ field('amount').innerHTML=`<div class="season-result" style="--tone:var(--${tone})"><div>${period}<span>${status}</span><b>${brl(value/100)}</b></div><div><small>${reference}</small><b>${brl(avg/100)}</b></div><div><small>${label}</small><b>${delta>0?'+ ':delta<0?'− ':''}${brl(Math.abs(delta)/100)}</b></div></div>`;
  }
  function summarize(){
    let cents=0,last='',missingCount=0;
@@ -2388,28 +2392,47 @@ function renderProjections(){
    }
    const n=selected.size-missingCount;
    for(const button of map.querySelectorAll('button[data-month]')){
-     button.setAttribute('aria-pressed',String(selected.has(button.dataset.month)));
+     button.setAttribute('aria-pressed',String(!pickedYears.size&&selected.has(button.dataset.month)));
 
    }
+   clear.disabled=!selected.size&&!pickedYears.size;
+   if(pickedYears.size){showYearTotal();return}
    const [pendingYear,pendingMonth]=[...selected][0]?.split('-')||currentKey.split('-');
    if(!n)field('amount').innerHTML='<div class="season-result" style="--tone:var(--blue)"><div>'+(selected.size>1?'Meses selecionados':MONTHS[Number(pendingMonth)]+' de '+pendingYear)+'<b>'+(mode==='revenue'?'Receita pendente':isCost?'Custos pendentes':'Lucro pendente')+'</b></div></div>';
    else if(n===1)showResult(last);
    else field('amount').innerHTML=`<div class="season-result" style="--tone:var(--blue);text-align:center;font-variant-numeric:tabular-nums"><div><small>Meses selecionados</small><b id="pj-count">${n}</b></div><div><small>Soma</small><b id="pj-sum">${brl(cents/100)}</b></div><div><small>Média mensal</small><b id="pj-avg">${brl(Math.round(cents/n)/100)}</b></div></div>`;
    if(missingCount&&selected.size>1&&n)field('amount').insertAdjacentHTML('beforeend','<small>'+missingCount+' mês(es) pendente(s) fora do cálculo</small>');
    showYearTotal();
-   clear.disabled=!selected.size&&!pickedYears.size;
  }
  function showYearTotal(){
-   const box=field('amount').querySelector('.season-result');
-   box.querySelector('.season-total')?.remove();
    for(const b of map.querySelectorAll('[data-season-year]'))b.setAttribute('aria-pressed',String(pickedYears.has(b.dataset.seasonYear)));
    const fallback=([...selected].at(-1)||currentKey).split('-')[0];
    const years=pickedYears.size?ys.filter(y=>pickedYears.has(y)):[fallback];
-   box.classList.add('with-year');
-   const values=years.flatMap(y=>matrix[ys.indexOf(y)]||[]).filter(Number.isFinite);
+   const values=[];
+   let historical=0;
+   for(const y of years){
+     (matrix[ys.indexOf(y)]||[]).forEach((v,i)=>{
+       if(!Number.isFinite(v))return;
+       values.push(v);
+       historical+=means[i];
+     });
+   }
    const total=values.reduce((sum,v)=>sum+Math.round(v*100),0);
    const label=values.length&&values.length<12*years.length?'Total parcial':'Total';
    const year=years.length===1?years[0]:years.length+' anos';
+   if(pickedYears.size){
+     const n=values.length;
+     if(n){
+       const value=Math.round(total/n),avg=Math.round(historical*100/n);
+       const diff=(isCost?-1:1)*(value-avg)*10;
+       const status=diff>Math.abs(avg)?'Bom':diff< -Math.abs(avg)?'Ruim':'Regular';
+       renderComparison('Média mensal · '+(n===1?'1 mês':n+' meses'),'Média histórica mensal',value,avg,status);
+     }else{
+       field('amount').innerHTML='<div class="season-result" style="--tone:var(--blue)"><div>Média mensal<b>Pendente</b></div></div>';
+     }
+   }
+   const box=field('amount').querySelector('.season-result');
+   box.classList.add('with-year');
    box.insertAdjacentHTML('beforeend','<div class="season-total"><small>'+label+' de '+year+'</small><b>'+(values.length?brl(total/100):'Pendente')+'</b></div>');
  }
  function setMulti(on){
@@ -2426,7 +2449,7 @@ function renderProjections(){
      const year=button.dataset.seasonYear;
      if(pickedYears.has(year))pickedYears.delete(year);
      else pickedYears.add(year);
-     showYearTotal();clear.disabled=!pickedYears.size&&!selected.size;return;
+     summarize();return;
    }
    pickedYears.clear();
    const key=button.dataset.month;
