@@ -597,9 +597,9 @@ body:has(#tab-projections:not(.hidden)) :is(.controls:has(#yearSelect),.period-n
 #pj-results>div:last-child strong{color:#00865e}body.dark #pj-results>div:last-child strong{color:#6ee7b7}
 #pj-key{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #pj-key span{border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700}
-#tab-projections .pj-good{background:#a7ebc4!important;color:#075333!important}
+#tab-projections .pj-good,#tab-projections .cost-colors .pj-low{background:#a7ebc4!important;color:#075333!important}
 #tab-projections .pj-mid{background:#ffe582!important;color:#684500!important}
-#tab-projections .pj-low{background:#ffc0c0!important;color:#871527!important}
+#tab-projections .pj-low,#tab-projections .cost-colors .pj-good{background:#ffc0c0!important;color:#871527!important}
 #pj-key,#pj-map{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 #pj-map{overflow:auto;margin:14px 0}
 #pj-map table{table-layout:fixed;width:100%;min-width:940px;border-collapse:separate;border-spacing:4px;font-variant-numeric:tabular-nums}
@@ -2335,6 +2335,7 @@ function renderProjections(){
  };
  function renderSeason(){
  const mode=metrics.querySelector('[aria-pressed=true]').value,isCost=mode==='cost';
+ metrics.parentElement.classList.toggle('cost-colors',isCost);
  const title={revenue:'Receita',cost:'Custos totais',net:'Lucro líquido'}[mode];
  const matrix=ys.map(y=>names.map((_,i)=>{
   const {r,f,m,cl}=getMonthData(y,i);
@@ -2364,7 +2365,7 @@ function renderProjections(){
  function showResult(key){
  const [year,index]=key.split('-'),i=Number(index),avg=Math.round(means[i]*100),value=amounts.get(key),delta=value-avg;
  const status=map.querySelector('[data-month="'+key+'"]').dataset.status;
- const tone={Bom:'green',Regular:'orange',Ruim:'red'}[status];
+ const tone={Bom:isCost?'red':'green',Regular:'orange',Ruim:isCost?'green':'red'}[status];
  const pct=avg!==0?(Math.abs(delta)*100/Math.abs(avg)).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% ':'';
  const label=delta===0?'Na média':pct+(delta>0?'acima':'abaixo')+' da média';
  field('amount').innerHTML=`<div class="season-result" style="--tone:var(--${tone})"><div>${MONTHS[i]} de ${year}<span>${status}</span><b>${brl(value/100)}</b></div><div><small>Média de ${MONTHS[i].toLowerCase()}</small><b>${brl(avg/100)}</b></div><div><small>${label}</small><b>${delta>0?'+ ':delta<0?'− ':''}${brl(Math.abs(delta)/100)}</b></div></div>`;
