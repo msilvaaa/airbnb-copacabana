@@ -630,6 +630,14 @@ body.dark #pj-pick button[aria-pressed=true]{background:#19355d;color:#bfdbfe}
 .season-result>div:first-child b{font-size:17px}
 .season-result>div:last-child b{color:var(--tone)}
 @media(max-width:720px){.season-result{grid-template-columns:1fr 1fr;row-gap:5px}.season-result>div:first-child{grid-column:1/-1}.season-result>div:nth-child(2){border:0}.season-result>div{padding:0 9px}.season-result small{font-size:11px}.season-result b{font-size:clamp(13px,3.8vw,15px)}}
+#pj-metrics{display:flex;gap:6px;align-items:stretch}
+#pj-metrics button{font:inherit;font-size:14px;font-weight:750;color:var(--muted);background:transparent;padding:8px 12px;border:1px solid transparent;border-radius:10px;cursor:pointer}
+#pj-metrics button:hover{background:var(--bg)}
+#pj-metrics button[aria-pressed=true]{color:var(--accent);background:color-mix(in srgb,currentColor 11%,transparent);border-color:color-mix(in srgb,currentColor 34%,transparent)}
+#pj-metrics [value=revenue]{--accent:#2563eb}#pj-metrics [value=cost]{--accent:#dc2626}#pj-metrics [value=net]{--accent:#047857}
+body.dark #pj-metrics [value=revenue]{--accent:#93c5fd}body.dark #pj-metrics [value=cost]{--accent:#fca5a5}body.dark #pj-metrics [value=net]{--accent:#6ee7b7}
+@media(max-width:820px){#pj-metrics button{flex:1;min-width:0;padding:6px 3px;font-size:12px;line-height:1.3}#pj-metrics{gap:3px}}
+@media print{#pj-metrics button[aria-pressed=false]{display:none}}
 #pj-amount{margin-top:15px;line-height:1.5;font-weight:700;min-height:22px;font-size:14px}
 #pj-use{background:transparent;color:inherit;border:1px solid var(--line);padding:8px 12px;border-radius:10px;cursor:pointer;font:inherit;font-size:13px}
 @media print{#pj-map{overflow:visible}#pj-map table{min-width:0;border-spacing:2px}#pj-map :is(td,th){height:30px;font-size:10px!important;padding:0 1px}#pj-use{display:none}}
@@ -669,7 +677,11 @@ body.dark #pj-scenario button[value="1.15"][aria-pressed=true]{color:#6ee7b7;bac
 <div id="pj-summary"></div><div id="pj-bars"></div>
 <div class="card-sub">Média de cada mês dos anos anteriores, ajustada pelo crescimento informado. Conservador reduz 15% e otimista acrescenta 15% sobre o cenário realista. Valores já lançados no ano projetado ficam fora da previsão.</div></div>
 
-<div class="card"><div class="card-title">Sazonalidade da receita</div>
+<div class="card"><div id="pj-metrics" role="group" aria-label="Sazonalidade">
+<button type="button" value="revenue" aria-pressed="true">Sazonalidade da receita</button>
+<button type="button" value="cost" aria-pressed="false">Sazonalidade dos custos totais</button>
+<button type="button" value="net" aria-pressed="false">Sazonalidade do lucro líquido</button>
+</div>
 
 <div id="pj-amount" aria-live="polite">Selecione um mês para ver a receita exata.</div>
 <div id="pj-pick">
@@ -2278,7 +2290,7 @@ function renderProjections(){
  const ys=Object.keys(DATA.revenue||{}).filter(y=>/^\d{4}$/.test(y)).sort();
  const matrix=ys.map(y=>Array.from({length:12},(_,i)=>getMonthData(y,i).r));
 
- const means=Array.from({length:12},(_,i)=>{const vs=matrix.map(row=>row[i]).filter(Number.isFinite);return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null});
+
  const names='Jan Fev Mar Abr Mai Jun Jul Ago Set Out Nov Dez'.split(' ');
  const year=Number(now.slice(0,4))+1;
  function forecast(){
@@ -2314,13 +2326,34 @@ function renderProjections(){
  };
  field('options').oninput=forecast;forecast();
  const map=field('map'),multi=field('multi'),clear=field('clear');
+ const metrics=field('metrics');
+ metrics.onclick=e=>{
+  const choice=e.target.closest('button');
+  if(!choice||choice.getAttribute('aria-pressed')==='true')return;
+  for(const b of metrics.children)b.setAttribute('aria-pressed',String(b===choice));
+  renderSeason();
+ };
+ function renderSeason(){
+ const mode=metrics.querySelector('[aria-pressed=true]').value,isCost=mode==='cost';
+ const title={revenue:'Receita',cost:'Custos totais',net:'Lucro líquido'}[mode];
+ const matrix=ys.map(y=>names.map((_,i)=>{
+  const {r,f,m,cl}=getMonthData(y,i);
+  if(mode==='revenue')return r;
+  const amounts=[f,m,cl].filter(Number.isFinite);
+  if(!amounts.length)return null;
+  const costs=amounts.reduce((sum,v)=>sum+Math.round(v*100),0);
+  return isCost?costs/100:r==null?null:(Math.round(r*100)-costs)/100;
+ }));
+ const means=Array.from({length:12},(_,i)=>{const vs=matrix.map(row=>row[i]).filter(Number.isFinite);return vs.length?vs.reduce((a,b)=>a+b,0)/vs.length:null});
+ field('key').querySelector('.pj-good').textContent='Bom · mais de 10% '+(isCost?'abaixo':'acima');
+ field('key').querySelector('.pj-low').textContent='Ruim · mais de 10% '+(isCost?'acima':'abaixo');
  const selected=map.selectedMonths??=new Set();
  const currentKey=now.slice(0,4)+'-'+(Number(now.slice(5))-1);
  if(map.autoMonth!==false){selected.clear();selected.add(currentKey)}
  const amounts=new Map();
- field('map').innerHTML='<table aria-label="Receita mensal em milhares de reais"><thead><tr><th>Ano</th>'+names.map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>'+[...matrix,means].map((row,j)=>'<tr><th>'+(ys[j]||'Média')+'</th>'+row.map((v,i)=>{
+ field('map').innerHTML='<table aria-label="'+title+' por mês em milhares de reais"><thead><tr><th>Ano</th>'+names.map(n=>'<th>'+n+'</th>').join('')+'</tr></thead><tbody>'+[...matrix,means].map((row,j)=>'<tr><th>'+(ys[j]||'Média')+'</th>'+row.map((v,i)=>{
  if(!Number.isFinite(v))return '<td style="background:var(--bg);font-size:11px">Pendente</td>';
- const diff=Math.round((v-means[i])*100000),limit=Math.round(Math.abs(means[i])*10000);
+ const diff=(isCost?-1:1)*Math.round((v-means[i])*100000),limit=Math.round(Math.abs(means[i])*10000);
  const [cls,status]=j===ys.length?['','']:diff>limit?['pj-good','Bom']:diff< -limit?['pj-low','Ruim']:['pj-mid','Regular'];
  const desc=names[i]+' · '+(ys[j]||'Média')+' · '+brl(v)+(status?' · '+status+' · Média de '+brl(means[i]):'');
  const key=ys[j]+'-'+i;
@@ -2332,29 +2365,31 @@ function renderProjections(){
  const [year,index]=key.split('-'),i=Number(index),avg=Math.round(means[i]*100),value=amounts.get(key),delta=value-avg;
  const status=map.querySelector('[data-month="'+key+'"]').dataset.status;
  const tone={Bom:'green',Regular:'orange',Ruim:'red'}[status];
- const pct=avg>0?(Math.abs(delta)*100/avg).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% ':'';
+ const pct=avg!==0?(Math.abs(delta)*100/Math.abs(avg)).toLocaleString('pt-BR',{maximumFractionDigits:1})+'% ':'';
  const label=delta===0?'Na média':pct+(delta>0?'acima':'abaixo')+' da média';
  field('amount').innerHTML=`<div class="season-result" style="--tone:var(--${tone})"><div>${MONTHS[i]} de ${year}<span>${status}</span><b>${brl(value/100)}</b></div><div><small>Média de ${MONTHS[i].toLowerCase()}</small><b>${brl(avg/100)}</b></div><div><small>${label}</small><b>${delta>0?'+ ':delta<0?'− ':''}${brl(Math.abs(delta)/100)}</b></div></div>`;
  }
  function summarize(){
-   let cents=0,last='';
+   let cents=0,last='',missingCount=0;
    for(const key of selected){
-     if(!amounts.has(key)){selected.delete(key);continue}
+     if(!amounts.has(key)){missingCount++;continue}
      cents+=amounts.get(key);last=key;
    }
    if(!selected.size){
      map.autoMonth=true;
      if(amounts.has(currentKey)){selected.add(currentKey);last=currentKey}
    }
-   const n=selected.size;
+   const n=selected.size-missingCount;
    for(const button of map.querySelectorAll('button[data-month]')){
      button.setAttribute('aria-pressed',String(selected.has(button.dataset.month)));
 
    }
-   if(!n)field('amount').innerHTML='<div class="season-result" style="--tone:var(--blue)"><div>'+MONTHS[Number(now.slice(5))-1]+' de '+now.slice(0,4)+'<b>Receita pendente</b></div></div>';
+   const [pendingYear,pendingMonth]=[...selected][0]?.split('-')||currentKey.split('-');
+   if(!n)field('amount').innerHTML='<div class="season-result" style="--tone:var(--blue)"><div>'+(selected.size>1?'Meses selecionados':MONTHS[Number(pendingMonth)]+' de '+pendingYear)+'<b>'+(mode==='revenue'?'Receita pendente':isCost?'Custos pendentes':'Lucro pendente')+'</b></div></div>';
    else if(n===1)showResult(last);
    else field('amount').innerHTML=`<div class="season-result" style="--tone:var(--blue);text-align:center;font-variant-numeric:tabular-nums"><div><small>Meses selecionados</small><b id="pj-count">${n}</b></div><div><small>Soma</small><b id="pj-sum">${brl(cents/100)}</b></div><div><small>Média mensal</small><b id="pj-avg">${brl(Math.round(cents/n)/100)}</b></div></div>`;
-   clear.disabled=!n;
+   if(missingCount&&selected.size>1&&n)field('amount').insertAdjacentHTML('beforeend','<small>'+missingCount+' mês(es) pendente(s) fora do cálculo</small>');
+   clear.disabled=!selected.size;
  }
  function setMulti(on){
    multi.setAttribute('aria-pressed',String(on));
@@ -2378,6 +2413,8 @@ function renderProjections(){
    summarize();
  };
  summarize();
+ }
+ renderSeason();
 }
 const drawnTabs=new Set();
 const seasonNumber=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
