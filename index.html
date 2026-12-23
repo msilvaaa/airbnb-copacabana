@@ -2408,25 +2408,14 @@ function renderProjections(){
    for(const b of map.querySelectorAll('[data-season-year]'))b.setAttribute('aria-pressed',String(pickedYears.has(b.dataset.seasonYear)));
    const fallback=([...selected].at(-1)||currentKey).split('-')[0];
    const years=pickedYears.size?ys.filter(y=>pickedYears.has(y)):[fallback];
-   const values=[];
-   let historical=0;
-   for(const y of years){
-     (matrix[ys.indexOf(y)]||[]).forEach((v,i)=>{
-       if(!Number.isFinite(v))return;
-       values.push(v);
-       historical+=means[i];
-     });
-   }
+   const values=years.flatMap(y=>matrix[ys.indexOf(y)]||[]).filter(Number.isFinite);
    const total=values.reduce((sum,v)=>sum+Math.round(v*100),0);
    const label=values.length&&values.length<12*years.length?'Total parcial':'Total';
    const year=years.length===1?years[0]:years.length+' anos';
    if(pickedYears.size){
      const n=values.length;
      if(n){
-       const value=Math.round(total/n),avg=Math.round(historical*100/n);
-       const diff=(isCost?-1:1)*(value-avg)*10;
-       const status=diff>Math.abs(avg)?'Bom':diff< -Math.abs(avg)?'Ruim':'Regular';
-       renderComparison('Média mensal · '+(n===1?'1 mês':n+' meses'),'Média histórica mensal',value,avg,status);
+       field('amount').innerHTML='<div class="season-result" style="--tone:var(--blue)"><div><small>Média mensal · '+n+(n===1?' mês':' meses')+'</small><b>'+brl(Math.round(total/n)/100)+'</b></div></div>';
      }else{
        field('amount').innerHTML='<div class="season-result" style="--tone:var(--blue)"><div>Média mensal<b>Pendente</b></div></div>';
      }
