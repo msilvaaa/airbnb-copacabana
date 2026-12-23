@@ -2778,7 +2778,7 @@ qs('addNextYear').onclick=async function(){
  if(writing)return;
  const y=Number(this.dataset.year),state=qs('saveState');
  if(!Number.isInteger(y)||y<2021||y>2100)return;
- if(editorDirty&&!confirm('Trocar para '+y+' e descartar a edição ainda não salva?'))return;
+ if(!confirm('Tem certeza de que deseja criar o ano '+y+'?'+(editorDirty?' A edição ainda não salva será descartada.':'')))return;
  writing=true;
  const controls=[...qs('editModal').querySelectorAll('input,select,button')].filter(el=>!el.disabled);
  controls.forEach(el=>el.disabled=true);
