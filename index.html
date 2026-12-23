@@ -2157,7 +2157,7 @@ function renderBalance(){
  const year=qs('yearSelect').value,p=periodBounds(),monthly=qs('viewSelect').value==='monthly';
  const points=compareMode?comparisonPoints():(monthly?p.points:p.rangePoints).filter(d=>year==='all'||String(d.year)===year);
  qs('balanceChartTitle').textContent=monthly?'Balanço mensal':'Balanço anual';
- qs('balanceChartSub').textContent='Receita − custos totais · Pendências contam como R$ 0,00';
+ qs('balanceChartSub').textContent='Receita − custos totais';
  renderBalanceCharts(points,monthly);
  tableRows('balanceBody')}
 function renderTable(){tableRows('dataBody');qs('dataNote').textContent='Os valores são recalculados automaticamente a cada lançamento salvo.'}
