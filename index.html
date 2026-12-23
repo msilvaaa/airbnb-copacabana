@@ -2434,10 +2434,13 @@ function renderProjections(){
  map.onclick=e=>{
    const button=e.target.closest('button');
    if(!button)return;
+   const multiple=e.ctrlKey||e.metaKey||multi.getAttribute('aria-pressed')==='true';
    if(button.dataset.seasonYear){
      const year=button.dataset.seasonYear;
-     if(pickedYears.has(year))pickedYears.delete(year);
+     if(!multiple){pickedYears.clear();pickedYears.add(year)}
+     else if(pickedYears.has(year))pickedYears.delete(year);
      else pickedYears.add(year);
+     if(!pickedYears.size)setMulti(false);
      summarize();return;
    }
    pickedYears.clear();
@@ -2445,7 +2448,6 @@ function renderProjections(){
    if(map.autoMonth!==false)selected.clear();
    map.autoMonth=false;
    if(!key){setMulti(false);selected.clear();map.querySelectorAll('[data-month][aria-pressed="true"]').forEach(el=>el.setAttribute('aria-pressed','false'));clear.disabled=false;field('amount').innerHTML='<div class="season-result" style="--tone:var(--blue)"><div></div></div>';field('amount').firstChild.firstChild.textContent=button.title;showYearTotal();return}
-   const multiple=e.ctrlKey||e.metaKey||multi.getAttribute('aria-pressed')==='true';
    if(!multiple){selected.clear();selected.add(key)}
    else if(selected.has(key))selected.delete(key);
    else selected.add(key);
